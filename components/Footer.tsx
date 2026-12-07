@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { useLanguage } from "../context/LanguageContext";
 import { LEGAL_DOCS, LEGAL_ORDER } from "../lib/legal";
 import { NAV_ITEMS, navLabel, scrollToSection, type NavItem } from "../lib/nav";
+import { cleanHref, isHomePath, syncUrl } from "../lib/routes";
 
 /* Footer shows every nav item except "How It Works" */
 const FOOTER_ITEMS = NAV_ITEMS.filter((i) => i.key !== "how");
@@ -13,7 +14,7 @@ const FOOTER_ITEMS = NAV_ITEMS.filter((i) => i.key !== "how");
 export const Footer: React.FC = () => {
   const { t, language } = useLanguage();
   const pathname = usePathname() ?? "/";
-  const isHome = pathname === "/";
+  const isHome = isHomePath(pathname);
 
   const marker =
     language === "gu"
@@ -22,11 +23,12 @@ export const Footer: React.FC = () => {
         ? "ऑनलाइन एवं अपॉइंटमेंट आधारित सहायता"
         : "Online & Appointment-Based Assistance";
 
-  /** On the home page, section links scroll instead of navigating. */
+  /** On the home page, section links scroll (and update the URL) instead of navigating. */
   const handleClick = (item: NavItem) => (e: React.MouseEvent) => {
     if (isHome && item.section) {
       e.preventDefault();
       scrollToSection(item.section);
+      syncUrl(item.section);
     }
   };
 
@@ -54,7 +56,7 @@ export const Footer: React.FC = () => {
             {FOOTER_ITEMS.map((item) => (
               <Link
                 key={item.key}
-                href={item.href}
+                href={cleanHref(item)}
                 onClick={handleClick(item)}
                 className="nav-link-underline hover:text-[#1A1917] transition-colors py-1"
               >

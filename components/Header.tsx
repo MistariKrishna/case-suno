@@ -7,6 +7,7 @@ import { ArrowRight, Globe, ChevronDown, UserRound } from "lucide-react";
 import { useLanguage } from "../context/LanguageContext";
 import { useSiteActions } from "../context/SiteActionsContext";
 import { NAV_ITEMS, navLabel, pageKeyFromPath, scrollToSection, type NavItem, type NavKey } from "../lib/nav";
+import { cleanHref, isHomePath, syncUrl } from "../lib/routes";
 import { openWhatsApp } from "./contact";
 import { WhatsAppIcon } from "./WhatsApp";
 
@@ -29,16 +30,19 @@ export const Header: React.FC = () => {
   const { language, setLanguage, toggleLanguage, t } = useLanguage();
   const { openEnquiry } = useSiteActions();
   const pathname = usePathname() ?? "/";
-  const isHome = pathname === "/";
+  const isHome = isHomePath(pathname);
   const isGu = language === "gu";
   const isHi = language === "hi";
 
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
-  const [spyActive, setSpyActive] = useState<NavKey>("home");
+  const [spyActive, setSpyActive] = useState<NavKey>(() => SPY[pathname.slice(1)] ?? "home");
   const [hovered, setHovered] = useState<NavKey | null>(null);
   const [indicator, setIndicator] = useState({ left: 0, width: 0, ready: false });
+
+  /* Lets the URL follow the scroll only after a landing scroll has settled */
+  const syncOk = useRef(false);
 
   /* On home: scroll-spy decides. On other pages: the URL decides. */
   const active: NavKey | null = isHome ? spyActive : pageKeyFromPath(pathname);
@@ -66,13 +70,24 @@ export const Header: React.FC = () => {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  /* ---------------- allow URL sync after the landing scroll settles ---------------- */
+  useEffect(() => {
+    const id = window.setTimeout(() => {
+      syncOk.current = true;
+    }, 1500);
+    return () => window.clearTimeout(id);
+  }, []);
+
   /* ---------------- scroll-spy (home page only) ---------------- */
   useEffect(() => {
     if (!isHome) return;
     const io = new IntersectionObserver(
       (entries) => {
         entries.forEach((e) => {
-          if (e.isIntersecting && SPY[e.target.id]) setSpyActive(SPY[e.target.id]);
+          if (e.isIntersecting && SPY[e.target.id]) {
+            setSpyActive(SPY[e.target.id]);
+            if (syncOk.current) syncUrl(e.target.id);
+          }
         });
       },
       { rootMargin: "-40% 0px -55% 0px" },
@@ -133,13 +148,14 @@ export const Header: React.FC = () => {
   }, [accountOpen, mobileOpen]);
 
   /* ---------------- actions ---------------- */
-  /** On the home page, section links scroll instead of navigating. */
+  /** On the home page, section links scroll (and update the URL) instead of navigating. */
   const handleNavClick = (item: NavItem) => (e: React.MouseEvent) => {
     setMobileOpen(false);
     if (isHome && item.section) {
       e.preventDefault();
       setSpyActive(item.key);
       scrollToSection(item.section);
+      syncUrl(item.section);
     }
   };
 
@@ -173,7 +189,7 @@ export const Header: React.FC = () => {
             aria-label="CASE SUNO Home"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/logo.png" alt="CASE SUNO" className="h-9 lg:h-10 w-auto" />
+            <img src="/logo.png" alt="CASE SUNO" className="h-9 lg:h-18 w-auto" />
           </Link>
 
           {/* ================= Desktop nav with sliding pill ================= */}
@@ -194,7 +210,7 @@ export const Header: React.FC = () => {
               return (
                 <Link
                   key={item.key}
-                  href={item.href}
+                  href={cleanHref(item)}
                   ref={(el) => {
                     itemRefs.current[item.key] = el;
                   }}
@@ -332,7 +348,7 @@ export const Header: React.FC = () => {
                 return (
                   <Link
                     key={item.key}
-                    href={item.href}
+                    href={cleanHref(item)}
                     onClick={handleNavClick(item)}
                     aria-current={isActive ? "page" : undefined}
                     style={{ animationDelay: `${i * 35}ms` }}

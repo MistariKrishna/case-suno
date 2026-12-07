@@ -1,6 +1,6 @@
-export const WHATSAPP_NUMBER = "918000784778";
-export const PHONE_TEL = "+918000784778";
-export const PHONE_DISPLAY = "+91 80007 84778";
+export const WHATSAPP_NUMBER = "919574428997";
+export const PHONE_TEL = "+919574428997";
+export const PHONE_DISPLAY = "+91 95744 28997";
 export const EMAIL = "help@casesuno.com";
 
 export const DEFAULT_WA_TEXT =
