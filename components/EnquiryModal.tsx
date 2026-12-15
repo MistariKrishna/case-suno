@@ -6,6 +6,7 @@ import { useLanguage } from "../context/LanguageContext";
 import { ModalShell, ModalCloseButton } from "./ModalShell";
 import { openWhatsApp } from "./contact";
 import { WhatsAppIcon } from "./WhatsApp";
+import { saveEnquiryLocal } from "../lib/lawyerStore";
 
 type LegalType = "privacy" | "terms" | "disclaimer";
 
@@ -201,6 +202,16 @@ export const EnquiryModal: React.FC<EnquiryModalProps> = ({ isOpen, onClose, ini
         throw new Error(data.error || "failed");
       }
 
+      saveEnquiryLocal({
+        reference: data.reference,
+        fullName: formData.fullName.trim(),
+        phone: formData.phone.trim(),
+        city: formData.city.trim() || undefined,
+        category,
+        language,
+        trackUrl: data.trackUrl,
+        createdAt: new Date().toISOString(),
+      });
       setReferenceId(data.reference);
       setTrackUrl(data.trackUrl);
       setStep(4);
@@ -388,11 +399,11 @@ export const EnquiryModal: React.FC<EnquiryModalProps> = ({ isOpen, onClose, ini
               </div>
               <div>
                 <label htmlFor="enq-city" className="block text-xs font-semibold text-[#302E2A] mb-1">
-                  {L("City / Location", "शहर / स्थान", "શહેર / સ્થળ")}
+                  {L("City / District (Gujarat)", "शहर / ज़िला (गुजरात)", "શહેર / જિલ્લો (ગુજરાત)")}
                 </label>
                 <input id="enq-city" type="text" autoComplete="address-level2" value={formData.city}
                   onChange={(e) => setFormData({ ...formData, city: e.target.value })}
-                  placeholder={L("City, State", "शहर, राज्य", "શહેર, રાજ્ય")} className={inputClass} />
+                  placeholder={L("e.g. Ahmedabad, Surat, Vadodara", "जैसे अहमदाबाद, सूरत, वडोदरा", "દા.ત. અમદાવાદ, સુરત, વડોદરા")} className={inputClass} />
               </div>
             </div>
 

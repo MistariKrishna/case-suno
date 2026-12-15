@@ -119,7 +119,7 @@ export const AboutPage: React.FC = () => {
             <button
               type="button"
               onClick={() => openEnquiry()}
-              className="cs-shine cs-press group relative mt-8 inline-flex min-h-[52px] items-center gap-2.5 overflow-hidden rounded-sm bg-[#1F1E1B] px-6 text-[14px] font-medium text-white shadow-[0_8px_0_-4px_#000,0_16px_30px_-14px_rgba(31,30,27,0.6)] cursor-pointer"
+              className="cs-shine cs-press group relative mt-8 inline-flex min-h-[52px] items-center gap-2.5 overflow-hidden rounded-sm bg-[#1F1E1B] px-6 text-[14px] font-medium text-white shadow-[0_12px_24px_-12px_rgba(31,30,27,0.45)] hover:shadow-[0_18px_32px_-12px_rgba(31,30,27,0.55)] cursor-pointer"
             >
               {tr(A.start)}
               <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />

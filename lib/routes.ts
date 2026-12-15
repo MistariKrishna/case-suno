@@ -13,3 +13,4 @@ export const syncUrl = (section: string) => {
   const path = section === "home" ? "/" : `/${section}`;
   if (window.location.pathname !== path) window.history.replaceState(null, "", path);
 };
+export const LAWYER_LOGIN_HREF = "/login";

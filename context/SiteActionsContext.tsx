@@ -1,11 +1,13 @@
 "use client";
 
 import React, { createContext, useCallback, useContext, useMemo, useState } from "react";
+import { usePathname } from "next/navigation";
 import { EnquiryModal } from "../components/EnquiryModal";
 import { LegalModal } from "../components/LegalModal";
 import { WhatsAppDrawer } from "../components/WhatsAppDrawer";
 import { ChatAssistant } from "../components/ChatAssistant";
 import type { LegalType } from "../lib/legal";
+import { LAWYER_LOGIN_HREF } from "../lib/routes";
 
 interface SiteActions {
   /** Opens the enquiry form; optional service id pre-selects the category */
@@ -21,6 +23,15 @@ const SiteActionsContext = createContext<SiteActions | undefined>(undefined);
  * enquiry form, WhatsApp drawer, chat assistant and the legal popup used by the form.
  */
 export const SiteActionsProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const pathname = usePathname() ?? "/";
+  // Keep the sign-in screen, Lawyer Panel, and Admin Panel free of the public AI chatbot widget
+  const hideChat =
+    pathname.startsWith(LAWYER_LOGIN_HREF) ||
+    pathname === "/admin" ||
+    pathname.startsWith("/admin/") ||
+    pathname === "/lawyer" ||
+    (pathname.startsWith("/lawyer/") && !pathname.startsWith("/lawyer/register"));
+
   const [enquiryOpen, setEnquiryOpen] = useState(false);
   const [enquiryCategory, setEnquiryCategory] = useState("");
   const [whatsAppOpen, setWhatsAppOpen] = useState(false);
@@ -40,8 +51,8 @@ export const SiteActionsProvider: React.FC<{ children: React.ReactNode }> = ({ c
     <SiteActionsContext.Provider value={value}>
       {children}
 
-      {/* Floating chat button */}
-      <ChatAssistant onStartEnquiry={openEnquiry} onOpenWhatsApp={openWhatsAppDrawer} />
+      {/* Floating chat button (hidden on the lawyer login page, Lawyer Panel, and Admin Panel) */}
+      {!hideChat && <ChatAssistant onStartEnquiry={openEnquiry} onOpenWhatsApp={openWhatsAppDrawer} />}
 
       <EnquiryModal
         isOpen={enquiryOpen}

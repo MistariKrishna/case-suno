@@ -166,7 +166,7 @@ export const ResourcesPage: React.FC = () => {
             <button
               type="button"
               onClick={() => openEnquiry("documents-government-services")}
-              className="cs-shine cs-press group relative inline-flex min-h-[50px] shrink-0 items-center justify-center gap-2 overflow-hidden rounded-sm bg-[#1F1E1B] px-6 text-[14px] font-medium text-white shadow-[0_8px_0_-4px_#000] cursor-pointer"
+              className="cs-shine cs-press group relative inline-flex min-h-[50px] shrink-0 items-center justify-center gap-2 overflow-hidden rounded-sm bg-[#1F1E1B] px-6 text-[14px] font-medium text-white shadow-[0_12px_24px_-12px_rgba(31,30,27,0.45)] hover:shadow-[0_18px_32px_-12px_rgba(31,30,27,0.55)] cursor-pointer"
             >
               {tr(R.request)}
               <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />

@@ -206,7 +206,7 @@ export const TrackLookupPage: React.FC = () => {
             <button
               type="submit"
               disabled={loading}
-              className="cs-shine cs-press group relative mt-6 inline-flex min-h-[52px] w-full items-center justify-center gap-2.5 overflow-hidden rounded-sm bg-[#1F1E1B] px-7 text-[14px] font-medium text-white shadow-[0_8px_0_-4px_#000,0_16px_30px_-14px_rgba(31,30,27,0.6)] disabled:opacity-60 disabled:cursor-wait cursor-pointer"
+              className="cs-shine cs-press group relative mt-6 inline-flex min-h-[52px] w-full items-center justify-center gap-2.5 overflow-hidden rounded-sm bg-[#1F1E1B] px-7 text-[14px] font-medium text-white shadow-[0_12px_24px_-12px_rgba(31,30,27,0.45)] hover:shadow-[0_18px_32px_-12px_rgba(31,30,27,0.55)] disabled:opacity-60 disabled:cursor-wait cursor-pointer"
             >
               {loading ? tr(T.checking) : tr(T.submit)}
               {!loading && <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />}

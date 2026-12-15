@@ -3,6 +3,7 @@ import { ArrowRight, BellRing, CircleDollarSign, Clock3, Inbox, Percent, Sparkle
 import { prisma } from "@/lib/db";
 import { STATUS_META, STATUSES, formatINR, type Status } from "@/lib/status";
 import { Card, PriorityBadge, StatCard, StatusBadge, formatDate } from "@/components/admin/ui";
+import { PendingLawyerRequestsCard } from "@/components/admin/PendingLawyerRequestsCard";
 
 export const dynamic = "force-dynamic";
 
@@ -148,6 +149,8 @@ export default async function DashboardPage() {
           </ul>
         </Card>
       </div>
+
+      <PendingLawyerRequestsCard />
 
       <p className="text-[11px] text-[#9C9588]">Status labels: {Object.values(STATUS_META).map((m) => m.label).join(" · ")}</p>
     </div>

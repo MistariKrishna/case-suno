@@ -23,3 +23,12 @@ export async function PATCH(req: Request, { params }: Ctx) {
   await prisma.lawyer.update({ where: { id }, data: parsed.data });
   return ok();
 }
+
+export async function DELETE(_req: Request, { params }: Ctx) {
+  if (!(await getSession())) return fail(401, "Unauthorized");
+  const { id } = await params;
+  const exists = await prisma.lawyer.count({ where: { id } });
+  if (!exists) return fail(404, "Lawyer not found");
+  await prisma.lawyer.delete({ where: { id } });
+  return ok();
+}

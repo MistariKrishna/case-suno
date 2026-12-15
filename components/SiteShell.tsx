@@ -119,7 +119,7 @@ export const CtaBand: React.FC = () => {
               <button
                 type="button"
                 onClick={() => openEnquiry()}
-                className="cs-press group inline-flex min-h-[52px] items-center justify-center gap-2.5 rounded-sm bg-white px-6 text-[14px] font-semibold text-[#1F1E1B] shadow-[0_8px_0_-4px_rgba(0,0,0,0.35)] cursor-pointer"
+                className="cs-press group inline-flex min-h-[52px] items-center justify-center gap-2.5 rounded-sm bg-white px-6 text-[14px] font-semibold text-[#1F1E1B] shadow-[0_12px_24px_-12px_rgba(0,0,0,0.32)] hover:shadow-[0_16px_30px_-12px_rgba(0,0,0,0.4)] cursor-pointer"
               >
                 {t.cta.startEnquiry}
                 <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />

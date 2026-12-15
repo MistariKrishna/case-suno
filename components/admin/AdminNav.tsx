@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import React, { useState } from "react";
-import { CreditCard, Inbox, LayoutDashboard, LogOut, Scale } from "lucide-react";
+import { CreditCard, Inbox, LayoutDashboard, LogOut, Scale, UserCheck } from "lucide-react";
+import { useApplications, useChangeRequests } from "@/lib/lawyerStore";
 
 const NAV = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard, exact: true },
   { href: "/admin/enquiries", label: "Requests", icon: Inbox },
+  { href: "/admin/verification", label: "Lawyer requests", icon: UserCheck },
   { href: "/admin/lawyers", label: "Lawyers", icon: Scale },
   { href: "/admin/payments", label: "Payments", icon: CreditCard },
 ];
@@ -16,6 +18,11 @@ export function AdminNav({ email, unread }: { email: string; unread: number }) {
   const pathname = usePathname();
   const router = useRouter();
   const [leaving, setLeaving] = useState(false);
+  const { apps } = useApplications();
+  const { requests: changeRequests } = useChangeRequests();
+  const pendingLawyers =
+    apps.filter((a) => a.status === "pending").length +
+    changeRequests.filter((r) => r.status === "pending").length;
 
   const isActive = (href: string, exact?: boolean) => (exact ? pathname === href : pathname.startsWith(href));
 
@@ -31,7 +38,7 @@ export function AdminNav({ email, unread }: { email: string; unread: number }) {
       <div className="flex items-center justify-between gap-3 px-4 py-3 lg:block lg:px-5 lg:py-6">
         <Link href="/admin" className="flex items-center gap-2.5">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo.png" alt="CASE SUNO" className="h-8 w-auto" />
+          <img src="/logo.png" alt="CASE SUNO" className="h-10 w-auto" />
           <span className="rounded-full bg-[#1F5C50] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">Admin</span>
         </Link>
         <button
@@ -44,7 +51,7 @@ export function AdminNav({ email, unread }: { email: string; unread: number }) {
         </button>
       </div>
 
-      <nav className="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-col lg:px-3 lg:pb-0 [scrollbar-width:none]">
+      <nav className="flex gap-1 overflow-x-auto px-3 pt-1 pb-3 lg:flex-col lg:px-3 lg:pt-0 lg:pb-0 [scrollbar-width:none]">
         {NAV.map(({ href, label, icon: Icon, exact }) => {
           const active = isActive(href, exact);
           return (
@@ -60,6 +67,11 @@ export function AdminNav({ email, unread }: { email: string; unread: number }) {
               {label === "Requests" && unread > 0 && (
                 <span className={`ml-auto rounded-full px-1.5 text-[10.5px] font-bold ${active ? "bg-white text-[#1F5C50]" : "bg-[#F05A22] text-white"}`}>
                   {unread}
+                </span>
+              )}
+              {label === "Lawyer requests" && pendingLawyers > 0 && (
+                <span className={`ml-auto rounded-full px-1.5 text-[10.5px] font-bold ${active ? "bg-white text-[#1F5C50]" : "bg-[#8A6420] text-white"}`}>
+                  {pendingLawyers}
                 </span>
               )}
             </Link>

@@ -22,7 +22,7 @@ export function Card({
   bodyClassName?: string;
 }) {
   return (
-    <section className={`rounded-2xl border border-[#E8E4DB] bg-white shadow-[0_1px_2px_rgba(31,30,27,0.04)] ${className}`}>
+    <section className={`overflow-hidden rounded-2xl border border-[#E8E4DB] bg-white shadow-[0_1px_2px_rgba(31,30,27,0.04)] ${className}`}>
       {title && (
         <header className="flex items-center justify-between gap-3 border-b border-[#F0ECE4] px-5 py-3.5">
           <h2 className="flex items-center gap-2 text-[13.5px] font-semibold text-[#1E1D1A]">

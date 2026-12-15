@@ -177,7 +177,7 @@ export const translations: Record<Language, Translations> = {
       badgeTransparentSub: "Process",
       badgeOnline: "Online &",
       badgeOnlineSub: "Appointment-Based",
-      locationSub: "Online & Appointment-Based Assistance",
+      locationSub: "Serving Gujarat · Online & Appointment-Based Assistance",
       mantra: ["People", "Problems", "Processes", "Progress"],
     },
     services: {
@@ -490,7 +490,7 @@ export const translations: Record<Language, Translations> = {
       privacy: "Privacy Policy",
       terms: "Terms & Conditions",
       disclaimer: "Disclaimer",
-            locationNotice: "Online & Appointment-Based Assistance",
+            locationNotice: "Serving Gujarat · Online & Appointment-Based Assistance",
     },
     auth: {
       getStarted: "Get Started",
@@ -557,7 +557,7 @@ export const translations: Record<Language, Translations> = {
       badgeTransparentSub: "પ્રક્રિયા",
       badgeOnline: "ઓનલાઇન &",
       badgeOnlineSub: "એપોઇન્ટમેન્ટ આધારિત",
-      locationSub: "ઓનલાઇન અને એપોઇન્ટમેન્ટ આધારિત સહાય",
+      locationSub: "ગુજરાત માટે સેવા · ઓનલાઇન અને એપોઇન્ટમેન્ટ આધારિત સહાય",
       mantra: ["લોકો (People)", "સમસ્યાઓ (Problems)", "પ્રક્રિયાઓ (Processes)", "પ્રગતિ (Progress)"],
     },
     services: {
@@ -829,7 +829,7 @@ export const translations: Record<Language, Translations> = {
       privacy: "ગોપનીયતા નીતિ",
       terms: "નિયમો અને શરતો",
       disclaimer: "ડિસ્ક્લેમર",
-            locationNotice: "ઓનલાઇન અને એપોઇન્ટમેન્ટ આધારિત સહાય",
+            locationNotice: "ગુજરાત માટે સેવા · ઓનલાઇન અને એપોઇન્ટમેન્ટ આધારિત સહાય",
     },
     auth: {
       getStarted: "શરૂ કરો",
@@ -896,7 +896,7 @@ export const translations: Record<Language, Translations> = {
       badgeTransparentSub: "प्रक्रिया",
       badgeOnline: "ऑनलाइन &",
       badgeOnlineSub: "अपॉइंटमेंट आधारित",
-      locationSub: "ऑनलाइन और अपॉइंटमेंट आधारित सहायता",
+      locationSub: "गुजरात में सेवाएँ · ऑनलाइन और अपॉइंटमेंट आधारित सहायता",
       mantra: ["लोग (People)", "समस्याएं (Problems)", "प्रक्रियाएं (Processes)", "प्रगति (Progress)"],
     },
     services: {
@@ -1168,7 +1168,7 @@ export const translations: Record<Language, Translations> = {
       privacy: "गोपनीयता नीति",
       terms: "नियम और शर्तें",
       disclaimer: "अस्वीकरण (Disclaimer)",
-            locationNotice: "ऑनलाइन और अपॉइंटमेंट आधारित सहायता",
+            locationNotice: "गुजरात में सेवाएँ · ऑनलाइन और अपॉइंटमेंट आधारित सहायता",
     },
     auth: {
       getStarted: "शुरुआत करें",

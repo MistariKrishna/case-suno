@@ -70,11 +70,13 @@ export default async function EnquiriesPage({ searchParams }: { searchParams: SP
         </form>
       </div>
 
-      <div className="flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none]">
+      <div className="flex flex-wrap gap-1.5 py-0.5">
         <Link
           href={href({ status: undefined, page: undefined })}
-          className={`shrink-0 rounded-full px-3.5 py-1.5 text-[12.5px] font-medium transition-all ${
-            !status ? "bg-[#1F1E1B] text-white" : "bg-white text-[#4A4742] ring-1 ring-[#E8E4DB] hover:ring-[#1F5C50]"
+          className={`shrink-0 rounded-full border px-3.5 py-1.5 text-[12.5px] font-medium transition-all ${
+            !status
+              ? "border-[#1F1E1B] bg-[#1F1E1B] text-white"
+              : "border-[#E8E4DB] bg-white text-[#4A4742] hover:border-[#1F5C50]"
           }`}
         >
           All <span className="ml-1 opacity-70">{totalAll}</span>
@@ -85,8 +87,10 @@ export default async function EnquiriesPage({ searchParams }: { searchParams: SP
             <Link
               key={s}
               href={href({ status: s, page: undefined })}
-              className={`shrink-0 rounded-full px-3.5 py-1.5 text-[12.5px] font-medium transition-all ${
-                status === s ? "bg-[#1F5C50] text-white" : "bg-white text-[#4A4742] ring-1 ring-[#E8E4DB] hover:ring-[#1F5C50]"
+              className={`shrink-0 rounded-full border px-3.5 py-1.5 text-[12.5px] font-medium transition-all ${
+                status === s
+                  ? "border-[#1F5C50] bg-[#1F5C50] text-white"
+                  : "border-[#E8E4DB] bg-white text-[#4A4742] hover:border-[#1F5C50]"
               }`}
             >
               {STATUS_META[s].label} <span className="ml-1 opacity-70">{c}</span>
@@ -129,7 +133,7 @@ export default async function EnquiriesPage({ searchParams }: { searchParams: SP
                       <p className="text-[11.5px] text-[#8C8479]">{e.phone}</p>
                     </Link>
                   </td>
-                  <td className="max-w-[220px] px-5 py-3.5">
+                  <td className="max-w-[260px] lg:max-w-[340px] px-5 py-3.5">
                     <p className="truncate">{e.category}</p>
                     <p className="truncate text-[11.5px] text-[#8C8479]">{e.description}</p>
                   </td>

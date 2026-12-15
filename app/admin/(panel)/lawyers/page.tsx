@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db";
 import { LawyersManager } from "@/components/admin/LawyersManager";
+import { PendingLawyerRequestsCard } from "@/components/admin/PendingLawyerRequestsCard";
 
 export const dynamic = "force-dynamic";
 
@@ -15,6 +16,7 @@ export default async function LawyersPage() {
         <h1 className="font-serif text-3xl font-medium tracking-tight">Lawyers & professionals</h1>
         <p className="mt-1 text-[13px] text-[#6B655B]">Your verified network for case referrals.</p>
       </div>
+      <PendingLawyerRequestsCard compact />
       <LawyersManager
         lawyers={lawyers.map((l) => ({
           id: l.id,

@@ -42,7 +42,7 @@ const HERO_PHOTO = "/images/hero-person.webp";
 const HERO_FALLBACK = "/images/hero2.webp";
 
 /* WhatsApp: country code + number, no "+" or spaces */
-const WHATSAPP_NUMBER = "918000784778";
+const WHATSAPP_NUMBER = "919574428997";
 
 /* CASE SUNO theme */
 const INK = "#1F1E1B";
@@ -536,7 +536,7 @@ export const Hero: React.FC<HeroProps> = ({ onOpenEnquiry }) => {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={t.cta.chatWhatsApp}
-                  className="cs-shine cs-press group relative inline-flex min-h-[56px] items-center justify-center gap-3 overflow-hidden rounded-sm px-7 text-[14px] sm:text-[15px] font-medium tracking-wide text-white shadow-[0_8px_0_-4px_#0B5E2E,0_16px_30px_-14px_rgba(18,140,126,0.6)] cursor-pointer"
+                  className="cs-shine cs-press group relative inline-flex min-h-[56px] items-center justify-center gap-3 overflow-hidden rounded-sm px-7 text-[14px] sm:text-[15px] font-medium tracking-wide text-white shadow-[0_12px_24px_-12px_rgba(18,140,126,0.55)] hover:shadow-[0_18px_32px_-12px_rgba(18,140,126,0.65)] cursor-pointer"
                   style={{ background: WA_GREEN }}
                 >
                   <FaWhatsapp className="h-5 w-5 transition-transform duration-300 group-hover:rotate-[-12deg] group-hover:scale-110" />
@@ -547,7 +547,7 @@ export const Hero: React.FC<HeroProps> = ({ onOpenEnquiry }) => {
                 <button
                   type="button"
                   onClick={scrollToHow}
-                  className="cs-press group inline-flex min-h-[56px] items-center gap-3 rounded-sm border border-[#D9D3C7] bg-white px-4 pr-6 text-left shadow-[0_8px_0_-4px_#E4DED3,0_14px_28px_-16px_rgba(31,30,27,0.3)] cursor-pointer"
+                  className="cs-press group inline-flex min-h-[56px] items-center gap-3 rounded-sm border border-[#D9D3C7] bg-white px-4 pr-6 text-left shadow-[0_10px_22px_-14px_rgba(31,30,27,0.22)] hover:shadow-[0_16px_28px_-14px_rgba(31,30,27,0.3)] cursor-pointer"
                 >
                   <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white" style={{ background: GREEN }}>
                     <span className="absolute inset-0 rounded-full animate-ping opacity-20" style={{ background: GREEN }} />

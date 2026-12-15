@@ -7,7 +7,7 @@ import { ArrowRight, Globe, ChevronDown, UserRound } from "lucide-react";
 import { useLanguage } from "../context/LanguageContext";
 import { useSiteActions } from "../context/SiteActionsContext";
 import { NAV_ITEMS, navLabel, pageKeyFromPath, scrollToSection, type NavItem, type NavKey } from "../lib/nav";
-import { cleanHref, isHomePath, syncUrl } from "../lib/routes";
+import { LAWYER_LOGIN_HREF, cleanHref, isHomePath, syncUrl } from "../lib/routes";
 import { openWhatsApp } from "./contact";
 import { WhatsAppIcon } from "./WhatsApp";
 
@@ -31,12 +31,12 @@ export const Header: React.FC = () => {
   const { openEnquiry } = useSiteActions();
   const pathname = usePathname() ?? "/";
   const isHome = isHomePath(pathname);
+  const onLoginPage = pathname.startsWith(LAWYER_LOGIN_HREF);
   const isGu = language === "gu";
   const isHi = language === "hi";
 
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const [accountOpen, setAccountOpen] = useState(false);
   const [spyActive, setSpyActive] = useState<NavKey>(() => SPY[pathname.slice(1)] ?? "home");
   const [hovered, setHovered] = useState<NavKey | null>(null);
   const [indicator, setIndicator] = useState({ left: 0, width: 0, ready: false });
@@ -48,19 +48,9 @@ export const Header: React.FC = () => {
   const active: NavKey | null = isHome ? spyActive : pageKeyFromPath(pathname);
 
   const itemRefs = useRef<Partial<Record<NavKey, HTMLAnchorElement | null>>>({});
-  const accountRef = useRef<HTMLDivElement>(null);
   const mobileRef = useRef<HTMLDivElement>(null);
 
-  const accountText = {
-    title: isGu ? "ક્લાયન્ટ એકાઉન્ટ" : isHi ? "क्लाइंट अकाउंट" : "Client Accounts",
-    body: isGu
-      ? "ઓનલાઇન લોગિન ટૂંક સમયમાં આવી રહ્યું છે. ત્યાં સુધી પૂછપરછ શરૂ કરો, અમારા કોઓર્ડિનેટર તમારો સંપર્ક કરશે."
-      : isHi
-        ? "ऑनलाइन लॉगिन जल्द आ रहा है। तब तक पूछताछ शुरू करें, हमारे समन्वयक आपसे संपर्क करेंगे।"
-        : "Online login is coming soon. Meanwhile, start an enquiry and our coordinator will contact you.",
-    cta: isGu ? "પૂછપરછ શરૂ કરો" : isHi ? "पूछताछ शुरू करें" : "Start an Enquiry",
-    aria: isGu ? "લોગિન / સાઇન અપ" : isHi ? "लॉगिन / साइन अप" : "Login / Sign up",
-  };
+  const loginLabel = isGu ? "લોયર લૉગિન" : isHi ? "लॉयर लॉगिन" : "Lawyer Login";
 
   /* ---------------- scroll state ---------------- */
   useEffect(() => {
@@ -117,7 +107,7 @@ export const Header: React.FC = () => {
     return () => window.removeEventListener("resize", updateIndicator);
   }, [updateIndicator]);
 
-  /* ---------------- close menus ---------------- */
+  /* ---------------- close mobile menu ---------------- */
   useEffect(() => {
     const onResize = () => {
       if (window.innerWidth >= 1280) setMobileOpen(false);
@@ -127,17 +117,12 @@ export const Header: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    if (!accountOpen && !mobileOpen) return;
+    if (!mobileOpen) return;
     const onDown = (e: MouseEvent) => {
-      const target = e.target as Node;
-      if (accountOpen && accountRef.current && !accountRef.current.contains(target)) setAccountOpen(false);
-      if (mobileOpen && mobileRef.current && !mobileRef.current.contains(target)) setMobileOpen(false);
+      if (mobileRef.current && !mobileRef.current.contains(e.target as Node)) setMobileOpen(false);
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setAccountOpen(false);
-        setMobileOpen(false);
-      }
+      if (e.key === "Escape") setMobileOpen(false);
     };
     document.addEventListener("mousedown", onDown);
     document.addEventListener("keydown", onKey);
@@ -145,7 +130,7 @@ export const Header: React.FC = () => {
       document.removeEventListener("mousedown", onDown);
       document.removeEventListener("keydown", onKey);
     };
-  }, [accountOpen, mobileOpen]);
+  }, [mobileOpen]);
 
   /* ---------------- actions ---------------- */
   /** On the home page, section links scroll (and update the URL) instead of navigating. */
@@ -189,7 +174,7 @@ export const Header: React.FC = () => {
             aria-label="CASE SUNO Home"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/logo.png" alt="CASE SUNO" className="h-9 lg:h-18 w-auto" />
+            <img src="/logo.png" alt="CASE SUNO" className="h-9 lg:h-10 w-auto" />
           </Link>
 
           {/* ================= Desktop nav with sliding pill ================= */}
@@ -224,9 +209,6 @@ export const Header: React.FC = () => {
                   }`}
                 >
                   {navLabel(t, item.key)}
-                  {isActive && (
-                    <span className="absolute bottom-1 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full bg-[#1F5C50]" aria-hidden="true" />
-                  )}
                 </Link>
               );
             })}
@@ -252,39 +234,23 @@ export const Header: React.FC = () => {
               <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6B655B]" />
             </div>
 
-            {/* Account */}
-            <div className="relative" ref={accountRef}>
-              <button
-                type="button"
-                onClick={() => setAccountOpen((o) => !o)}
-                aria-label={accountText.aria}
-                aria-expanded={accountOpen}
-                title={accountText.aria}
-                className={`group inline-flex h-10 w-10 items-center justify-center rounded-full transition-all duration-200 hover:bg-[#1F5C50] hover:text-white hover:border-[#1F5C50] active:scale-90 cursor-pointer ${
-                  accountOpen ? "bg-[#1F5C50] text-white border border-[#1F5C50]" : `text-[#2C2A26] ${glassBtn}`
-                }`}
+            {/* Lawyer login */}
+            <Link
+              href={LAWYER_LOGIN_HREF}
+              aria-label={loginLabel}
+              aria-current={onLoginPage ? "page" : undefined}
+              className={`group relative inline-flex h-10 w-10 items-center justify-center rounded-full transition-all duration-200 hover:bg-[#1F5C50] hover:text-white hover:border-[#1F5C50] active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5C50]/40 ${
+                onLoginPage ? "bg-[#1F5C50] text-white border border-[#1F5C50]" : `text-[#2C2A26] ${glassBtn}`
+              }`}
+            >
+              <UserRound className="h-[18px] w-[18px] transition-transform duration-200 group-hover:scale-110" strokeWidth={1.8} />
+              <span
+                role="tooltip"
+                className="pointer-events-none absolute right-0 top-[calc(100%+10px)] translate-y-1 whitespace-nowrap rounded-lg bg-[#1F1E1B] px-2.5 py-1.5 text-[11.5px] font-medium text-white opacity-0 shadow-lg transition-all duration-200 group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100"
               >
-                <UserRound className="h-[18px] w-[18px] transition-transform duration-200 group-hover:scale-110" strokeWidth={1.8} />
-              </button>
-
-              {accountOpen && (
-                <div className="cs-slide-down absolute right-0 top-[calc(100%+12px)] w-72 space-y-3 rounded-2xl border border-white/70 bg-white/80 p-4 backdrop-blur-2xl shadow-[0_24px_50px_-20px_rgba(31,30,27,0.4)]">
-                  <span className="block text-sm font-semibold text-[#1E1D1A]">{accountText.title}</span>
-                  <p className="text-xs leading-relaxed text-[#6B655B]">{accountText.body}</p>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAccountOpen(false);
-                      openEnquiry();
-                    }}
-                    className="group w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#1F1E1B] px-4 py-2.5 text-xs font-medium text-white transition-all hover:bg-[#33312B] active:scale-[0.98] cursor-pointer"
-                  >
-                    <span>{accountText.cta}</span>
-                    <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
-                  </button>
-                </div>
-              )}
-            </div>
+                {loginLabel}
+              </span>
+            </Link>
 
             {/* CTA (very wide screens) */}
             <button
@@ -310,6 +276,14 @@ export const Header: React.FC = () => {
               <Globe className="h-3 w-3 text-[#6B655B]" />
               <span>{mobileLangLabel}</span>
             </button>
+
+            <Link
+              href={LAWYER_LOGIN_HREF}
+              aria-label={loginLabel}
+              className={`flex h-10 w-10 items-center justify-center rounded-full text-[#2C2A26] active:scale-90 transition-transform ${glassBtn}`}
+            >
+              <UserRound className="h-[18px] w-[18px]" strokeWidth={1.8} />
+            </Link>
 
             <button
               type="button"
@@ -384,7 +358,20 @@ export const Header: React.FC = () => {
               ))}
             </div>
 
-            <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            {/* Lawyer login row */}
+            <Link
+              href={LAWYER_LOGIN_HREF}
+              onClick={() => setMobileOpen(false)}
+              className="group mt-4 flex items-center justify-between rounded-xl border border-[#E2DDD2] bg-white/70 px-4 py-3 text-[14px] font-medium text-[#1F1E1B] transition-all hover:border-[#1F5C50]/40 hover:bg-white active:scale-[0.99]"
+            >
+              <span className="flex items-center gap-2.5">
+                <UserRound className="h-4 w-4 text-[#1F5C50]" strokeWidth={1.8} />
+                {loginLabel}
+              </span>
+              <ArrowRight className="h-4 w-4 text-[#1F5C50] transition-transform group-hover:translate-x-1" />
+            </Link>
+
+            <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <button
                 type="button"
                 onClick={() => {

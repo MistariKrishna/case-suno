@@ -18,10 +18,10 @@ export const Footer: React.FC = () => {
 
   const marker =
     language === "gu"
-      ? "ઓનલાઇન અને એપોઇન્ટમેન્ટ આધારિત સહાય"
+      ? "ગુજરાત માટે સેવા · ઓનલાઇન અને એપોઇન્ટમેન્ટ આધારિત સહાય"
       : language === "hi"
-        ? "ऑनलाइन एवं अपॉइंटमेंट आधारित सहायता"
-        : "Online & Appointment-Based Assistance";
+        ? "गुजरात में सेवाएँ · ऑनलाइन एवं अपॉइंटमेंट आधारित सहायता"
+        : "Serving Gujarat · Online & Appointment-Based Assistance";
 
   /** On the home page, section links scroll (and update the URL) instead of navigating. */
   const handleClick = (item: NavItem) => (e: React.MouseEvent) => {
