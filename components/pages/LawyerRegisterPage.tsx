@@ -495,7 +495,8 @@ const ContactVerify: React.FC<ContactVerifyProps> = ({
       setLocalErr(null);
       onVerified();
     } else {
-      setLocalErr(r.error === "wrong" ? T.eOtp : T.network);
+      const errCode = "error" in r ? r.error : "network";
+      setLocalErr(errCode === "wrong" ? T.eOtp : T.network);
       setStage("sent");
     }
   };
@@ -969,7 +970,8 @@ export const LawyerRegisterPage: React.FC = () => {
     });
     setSubmitting(false);
     if (!res.ok) {
-      setSubmitError(res.error === "duplicate" ? T.duplicate : T.network);
+      const errCode = "error" in res ? res.error : "network";
+      setSubmitError(errCode === "duplicate" ? T.duplicate : T.network);
       return;
     }
     try {
