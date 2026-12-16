@@ -860,11 +860,6 @@ export const ProfileSettingsView: React.FC<{
           </h2>
         </div>
 
-          <div className="flex items-start gap-2.5 rounded-xl border border-[#D5E4DE] bg-[#E6EFEC]/60 p-3 text-[12.5px] leading-relaxed text-[#1F5C50]">
-            <ShieldCheck className="mt-0.5 size-4 shrink-0" />
-            <span>{p.lockedIntegrityNote}</span>
-          </div>
-
           {changeNotice && (
             <p role="status" className="rounded-xl bg-[#E6EFEC] px-3.5 py-2.5 text-[12.5px] font-medium text-[#1F5C50]">
               {p.changeSubmittedNotice}
