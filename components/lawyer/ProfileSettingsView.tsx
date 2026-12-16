@@ -27,7 +27,6 @@ import {
   formatWhen,
   openDocMeta,
   readDocAsDataUrl,
-  updateLawyerAlerts,
   updateLawyerProfile,
   useChangeRequests,
   type DocMeta,
@@ -852,28 +851,14 @@ export const ProfileSettingsView: React.FC<{
         </div>
       </form>
 
-      {/* Locked Credentials & Admin Change Requests */}
-      <div className="grid grid-cols-1 gap-[16px] lg:grid-cols-2">
-        <section className="rounded-[16px] border border-[#E8E4DB] bg-[#FDFCFB] p-[20px] space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <Lock className="size-4 text-[#6B655B]" />
-              <h2 className="font-sans text-[16px] font-semibold text-[#1E1D1A]">
-                {p.lockedTitle}
-              </h2>
-            </div>
-            {application && (
-              <PillButton
-                label={p.requestChange}
-                size="Small"
-                variant="Secondary"
-                onClick={() => {
-                  setChangeNotice(false);
-                  setShowChangeModal(true);
-                }}
-              />
-            )}
-          </div>
+      {/* Locked Credentials */}
+      <section className="rounded-[14px] sm:rounded-[16px] border border-[#E8E4DB] bg-[#FDFCFB] p-4 sm:p-[20px] space-y-4">
+        <div className="flex items-center gap-2">
+          <Lock className="size-4 text-[#6B655B]" />
+          <h2 className="font-sans text-[16px] font-semibold text-[#1E1D1A]">
+            {p.lockedTitle}
+          </h2>
+        </div>
 
           <div className="flex items-start gap-2.5 rounded-xl border border-[#D5E4DE] bg-[#E6EFEC]/60 p-3 text-[12.5px] leading-relaxed text-[#1F5C50]">
             <ShieldCheck className="mt-0.5 size-4 shrink-0" />
@@ -991,74 +976,7 @@ export const ProfileSettingsView: React.FC<{
               </div>
             </div>
           )}
-        </section>
-
-        {/* Hearing & Mismatch Alerts */}
-        <section className="h-fit rounded-[16px] border border-[#E8E4DB] bg-[#FDFCFB] p-[20px] space-y-4">
-          <h2 className="font-sans text-[16px] font-semibold text-[#1E1D1A]">
-            {p.alertsTitle}
-          </h2>
-          <label className="flex items-start justify-between gap-4 rounded-xl border border-[#E8E4DB] bg-[#FAF9F6] p-3.5 cursor-pointer">
-            <div>
-              <p className="text-[14px] font-semibold text-[#1E1D1A]">{p.waReminders}</p>
-              <p className="text-[13px] text-[#6B655B]">{p.waRemindersDesc}</p>
-            </div>
-            <input
-              type="checkbox"
-              checked={waAlerts}
-              onChange={(e) => {
-                const nextWa = e.target.checked;
-                setWaAlerts(nextWa);
-                if (application) {
-                  const updated = updateLawyerAlerts(application.id, {
-                    whatsapp: nextWa,
-                    sms: smsAlerts,
-                  });
-                  if (updated) onApplicationUpdated(updated);
-                }
-                setAlertSavedNotice(true);
-              }}
-              className="mt-1 size-4 accent-[#1F5C50]"
-            />
-          </label>
-          <label className="flex items-start justify-between gap-4 rounded-xl border border-[#E8E4DB] bg-[#FAF9F6] p-3.5 cursor-pointer">
-            <div>
-              <p className="text-[14px] font-semibold text-[#1E1D1A]">{p.smsAlerts}</p>
-              <p className="text-[13px] text-[#6B655B]">{p.smsAlertsDesc}</p>
-            </div>
-            <input
-              type="checkbox"
-              checked={smsAlerts}
-              onChange={(e) => {
-                const nextSms = e.target.checked;
-                setSmsAlerts(nextSms);
-                if (application) {
-                  const updated = updateLawyerAlerts(application.id, {
-                    whatsapp: waAlerts,
-                    sms: nextSms,
-                  });
-                  if (updated) onApplicationUpdated(updated);
-                }
-                setAlertSavedNotice(true);
-              }}
-              className="mt-1 size-4 accent-[#1F5C50]"
-            />
-          </label>
-          {alertSavedNotice && (
-            <p className="text-[12.5px] font-medium text-[#1F5C50]">
-              {p.alertSaved}
-            </p>
-          )}
-        </section>
-      </div>
-
-      {showChangeModal && application && (
-        <ChangeRequestModal
-          application={application}
-          onClose={() => setShowChangeModal(false)}
-          onSubmitted={() => setChangeNotice(true)}
-        />
-      )}
+      </section>
 
       {previewDoc && application && (
         <ModalShell
