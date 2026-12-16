@@ -263,40 +263,71 @@ export const ForgotPasswordPage: React.FC = () => {
     setStep("otp");
   };
 
+  const fillOtpFrom = (start: number, raw: string) => {
+    const chars = raw.replace(/\D/g, "").slice(0, OTP_LENGTH - start).split("");
+    if (!chars.length) return;
+    setOtpDigits((prev) => {
+      const next = [...prev];
+      chars.forEach((ch, idx) => {
+        next[start + idx] = ch;
+      });
+      return next;
+    });
+    setError("");
+    const nextIdx = start + chars.length;
+    if (nextIdx < OTP_LENGTH) {
+      otpRefs.current[nextIdx]?.focus();
+    }
+  };
+
   const handleOtpChange = (index: number, val: string) => {
     const clean = val.replace(/\D/g, "");
     setError("");
-    if (clean.length > 1) {
-      const next = Array(OTP_LENGTH).fill("");
-      clean
-        .slice(0, OTP_LENGTH)
-        .split("")
-        .forEach((ch, idx) => {
-          next[idx] = ch;
-        });
-      setOtpDigits(next);
-      const focusIdx = Math.min(OTP_LENGTH - 1, clean.length);
-      otpRefs.current[focusIdx]?.focus();
+    if (!clean) {
+      setOtpDigits((prev) => {
+        const next = [...prev];
+        next[index] = "";
+        return next;
+      });
       return;
     }
-    setOtpDigits((prev) => {
-      const next = [...prev];
-      next[index] = clean;
-      return next;
-    });
-    if (clean && index < OTP_LENGTH - 1) {
-      otpRefs.current[index + 1]?.focus();
+    if (clean.length >= OTP_LENGTH) {
+      fillOtpFrom(0, clean);
+      return;
     }
+    if (clean.length === 1) {
+      setOtpDigits((prev) => {
+        const next = [...prev];
+        next[index] = clean;
+        return next;
+      });
+      if (index < OTP_LENGTH - 1) {
+        otpRefs.current[index + 1]?.focus();
+      }
+      return;
+    }
+    if (otpDigits[index]) {
+      return;
+    }
+    fillOtpFrom(index, clean);
   };
 
   const handleOtpKeyDown = (index: number, e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Backspace" && !otpDigits[index] && index > 0) {
+      e.preventDefault();
+      setOtpDigits((prev) => {
+        const next = [...prev];
+        next[index - 1] = "";
+        return next;
+      });
       otpRefs.current[index - 1]?.focus();
     }
     if (e.key === "ArrowLeft" && index > 0) {
+      e.preventDefault();
       otpRefs.current[index - 1]?.focus();
     }
     if (e.key === "ArrowRight" && index < OTP_LENGTH - 1) {
+      e.preventDefault();
       otpRefs.current[index + 1]?.focus();
     }
   };
@@ -565,11 +596,16 @@ export const ForgotPasswordPage: React.FC = () => {
                     }}
                     type="text"
                     inputMode="numeric"
-                    maxLength={OTP_LENGTH}
+                    autoComplete={idx === 0 ? "one-time-code" : "off"}
                     aria-label={`${tr(COPY.digitLabel)} ${idx + 1}`}
                     value={d}
                     onChange={(e) => handleOtpChange(idx, e.target.value)}
                     onKeyDown={(e) => handleOtpKeyDown(idx, e)}
+                    onPaste={(e) => {
+                      e.preventDefault();
+                      fillOtpFrom(0, e.clipboardData.getData("text"));
+                    }}
+                    onFocus={(e) => e.target.select()}
                     className="h-13 w-12 rounded-xl border border-[#DCD6C9] bg-white text-center font-mono text-[20px] font-semibold text-[#1E1D1A] outline-none transition-all focus:border-[#1F5C50] focus:ring-4 focus:ring-[#1F5C50]/10 sm:w-14"
                   />
                 ))}

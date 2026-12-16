@@ -410,7 +410,10 @@ const OtpCard: React.FC<OtpCardProps> = ({ tr, isIndic, destination, identifier,
       return next;
     });
     setError(null);
-    refs.current[Math.min(start + chars.length, OTP_LENGTH - 1)]?.focus();
+    const nextIdx = start + chars.length;
+    if (nextIdx < OTP_LENGTH) {
+      refs.current[nextIdx]?.focus();
+    }
   };
 
   const handleChange = (i: number, value: string) => {
@@ -423,8 +426,29 @@ const OtpCard: React.FC<OtpCardProps> = ({ tr, isIndic, destination, identifier,
       });
       return;
     }
-    // typing over an existing digit gives 2 chars: keep the newest
-    fill(i, v.length === 2 && digits[i] ? v.slice(-1) : v);
+    // Full OTP autofill (e.g. mobile one-time-code)
+    if (v.length >= OTP_LENGTH) {
+      fill(0, v);
+      return;
+    }
+    // Single digit typed (into empty box, or replacing a selected digit)
+    if (v.length === 1) {
+      setDigits((prev) => {
+        const next = [...prev];
+        next[i] = v;
+        return next;
+      });
+      setError(null);
+      if (i < OTP_LENGTH - 1) {
+        refs.current[i + 1]?.focus();
+      }
+      return;
+    }
+    // Multi-char input into an already-filled unselected box: ignore extra keystroke so it doesn't overwrite
+    if (digits[i]) {
+      return;
+    }
+    fill(i, v);
   };
 
   const verify = async () => {
