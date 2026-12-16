@@ -1,8 +1,7 @@
 import { z } from "zod";
-import { prisma } from "@/lib/db";
+import { requestDemoPayment } from "@/lib/adminDemoData";
 import { getSession } from "@/lib/auth";
 import { fail, ok, readJson } from "@/lib/http";
-import { formatINR } from "@/lib/status";
 
 const schema = z.object({
   amountRupees: z.number().positive().max(500000),
@@ -17,22 +16,11 @@ export async function POST(req: Request, { params }: Ctx) {
   const parsed = schema.safeParse(await readJson(req));
   if (!parsed.success) return fail(400, "Enter a valid amount and message");
 
-  const enquiry = await prisma.enquiry.findUnique({
-    where: { id },
-    include: { payments: { where: { status: "PAID" }, take: 1 } },
-  });
-  if (!enquiry) return fail(404, "Request not found");
-  if (enquiry.payments.length > 0) return fail(409, "The platform fee has already been paid for this request.");
-
-  const amount = Math.round(parsed.data.amountRupees * 100);
-
-  await prisma.$transaction([
-    prisma.enquiry.update({
-      where: { id },
-      data: { feeAmount: amount, feeNote: parsed.data.note || null, status: "AWAITING_PAYMENT" },
-    }),
-    prisma.message.create({ data: { enquiryId: id, sender: "ADMIN", body: parsed.data.message, readByAdmin: true } }),
-    prisma.event.create({ data: { enquiryId: id, type: "PAYMENT_REQUESTED", detail: formatINR(amount) } }),
-  ]);
+  const res = requestDemoPayment(id, parsed.data);
+  if (!res.ok) {
+    const status = "status" in res ? res.status : 400;
+    const error = "error" in res ? res.error : "Invalid request";
+    return fail(status, error);
+  }
   return ok();
 }

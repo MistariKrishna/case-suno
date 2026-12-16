@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { prisma } from "@/lib/db";
+import { createDemoLawyer } from "@/lib/adminDemoData";
 import { getSession } from "@/lib/auth";
 import { fail, ok, readJson } from "@/lib/http";
 
@@ -15,9 +15,6 @@ export async function POST(req: Request) {
   if (!(await getSession())) return fail(401, "Unauthorized");
   const parsed = schema.safeParse(await readJson(req));
   if (!parsed.success) return fail(400, "Please fill name, phone and specialization");
-  const d = parsed.data;
-  const lawyer = await prisma.lawyer.create({
-    data: { name: d.name, phone: d.phone, email: d.email || null, specialization: d.specialization, city: d.city || null },
-  });
-  return ok({ id: lawyer.id });
+  const id = createDemoLawyer(parsed.data);
+  return ok({ id });
 }

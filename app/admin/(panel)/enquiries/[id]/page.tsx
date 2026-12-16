@@ -1,6 +1,6 @@
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
-import { prisma } from "@/lib/db";
+import { getDemoEnquiry, listDemoLawyers, markDemoEnquiryRead } from "@/lib/adminDemoData";
 import { EnquiryWorkspace } from "@/components/admin/EnquiryWorkspace";
 
 export const dynamic = "force-dynamic";
@@ -8,27 +8,13 @@ export const dynamic = "force-dynamic";
 export default async function EnquiryDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
 
-  const e = await prisma.enquiry.findUnique({
-    where: { id },
-    include: {
-      messages: { orderBy: { createdAt: "asc" } },
-      notes: { orderBy: { createdAt: "desc" } },
-      events: { orderBy: { createdAt: "desc" } },
-      payments: { orderBy: { createdAt: "desc" } },
-    },
-  });
+  const e = getDemoEnquiry(id);
   if (!e) notFound();
 
   // Opening a request marks client replies as read
-  await prisma.message.updateMany({
-    where: { enquiryId: id, sender: "CLIENT", readByAdmin: false },
-    data: { readByAdmin: true },
-  });
+  markDemoEnquiryRead(id);
 
-  const lawyers = await prisma.lawyer.findMany({
-    where: { OR: [{ active: true }, ...(e.lawyerId ? [{ id: e.lawyerId }] : [])] },
-    orderBy: { name: "asc" },
-  });
+  const lawyers = listDemoLawyers({ activeOrId: e.lawyerId });
 
   const h = await headers();
   const origin =

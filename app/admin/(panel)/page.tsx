@@ -1,44 +1,19 @@
 import Link from "next/link";
 import { ArrowRight, BellRing, CircleDollarSign, Clock3, Inbox, Percent, Sparkles } from "lucide-react";
-import { prisma } from "@/lib/db";
-import { STATUS_META, STATUSES, formatINR, type Status } from "@/lib/status";
+import { getDemoDashboardData } from "@/lib/adminDemoData";
+import { STATUS_META, STATUSES, formatINR } from "@/lib/status";
 import { Card, PriorityBadge, StatCard, StatusBadge, formatDate } from "@/components/admin/ui";
 import { PendingLawyerRequestsCard } from "@/components/admin/PendingLawyerRequestsCard";
 
 export const dynamic = "force-dynamic";
 
-const dayKey = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
-
 export default async function DashboardPage() {
-  const since = new Date(Date.now() - 13 * 86_400_000);
-  since.setHours(0, 0, 0, 0);
+  const { total, statusCount, byCategory, revenueAmount, recent, days, unread, paidCount, requestedCount } =
+    getDemoDashboardData();
 
-  const [total, byStatus, byCategory, revenue, recent, lastDays, unread, paidCount, requestedCount] = await Promise.all([
-    prisma.enquiry.count(),
-    prisma.enquiry.groupBy({ by: ["status"], _count: { _all: true } }),
-    prisma.enquiry.groupBy({ by: ["category"], _count: { _all: true }, orderBy: { _count: { category: "desc" } }, take: 8 }),
-    prisma.payment.aggregate({ where: { status: "PAID" }, _sum: { amount: true } }),
-    prisma.enquiry.findMany({ orderBy: { createdAt: "desc" }, take: 6 }),
-    prisma.enquiry.findMany({ where: { createdAt: { gte: since } }, select: { createdAt: true } }),
-    prisma.message.count({ where: { sender: "CLIENT", readByAdmin: false } }),
-    prisma.enquiry.count({ where: { payments: { some: { status: "PAID" } } } }),
-    prisma.enquiry.count({ where: { feeAmount: { not: null } } }),
-  ]);
-
-  const statusCount = (s: Status) => byStatus.find((b) => b.status === s)?._count._all ?? 0;
   const conversion = requestedCount ? Math.round((paidCount / requestedCount) * 100) : 0;
-
-  const days = Array.from({ length: 14 }, (_, i) => {
-    const d = new Date(since.getTime() + i * 86_400_000);
-    return { key: dayKey(d), label: d.toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" }), count: 0 };
-  });
-  lastDays.forEach((e) => {
-    const k = dayKey(e.createdAt);
-    const day = days.find((d) => d.key === k);
-    if (day) day.count++;
-  });
   const maxDay = Math.max(1, ...days.map((d) => d.count));
-  const maxCat = Math.max(1, ...byCategory.map((c) => c._count._all));
+  const maxCat = Math.max(1, ...byCategory.map((c) => c.count));
 
   return (
     <div className="mx-auto max-w-[1300px] space-y-6">
@@ -61,7 +36,7 @@ export default async function DashboardPage() {
         <StatCard label="Awaiting payment" value={statusCount("AWAITING_PAYMENT")} icon={<Clock3 className="h-4 w-4" />} />
         <StatCard label="Unread replies" value={unread} hint="From clients" icon={<BellRing className="h-4 w-4" />} />
         <StatCard label="Fee conversion" value={`${conversion}%`} hint={`${paidCount} of ${requestedCount} paid`} icon={<Percent className="h-4 w-4" />} />
-        <StatCard accent label="Platform revenue" value={formatINR(revenue._sum.amount ?? 0)} hint="All time" icon={<CircleDollarSign className="h-4 w-4" />} />
+        <StatCard accent label="Platform revenue" value={formatINR(revenueAmount)} hint="All time" icon={<CircleDollarSign className="h-4 w-4" />} />
       </div>
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
@@ -107,10 +82,10 @@ export default async function DashboardPage() {
               <li key={c.category}>
                 <div className="flex items-center justify-between text-[12.5px]">
                   <span className="truncate pr-2">{c.category}</span>
-                  <span className="font-semibold tabular-nums">{c._count._all}</span>
+                  <span className="font-semibold tabular-nums">{c.count}</span>
                 </div>
                 <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-[#F0ECE4]">
-                  <div className="h-full rounded-full bg-[#1F5C50]" style={{ width: `${(c._count._all / maxCat) * 100}%` }} />
+                  <div className="h-full rounded-full bg-[#1F5C50]" style={{ width: `${(c.count / maxCat) * 100}%` }} />
                 </div>
               </li>
             ))}

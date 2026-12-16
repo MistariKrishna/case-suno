@@ -1,7 +1,6 @@
 import Link from "next/link";
-import type { Prisma } from "@prisma/client";
 import { MessageCircle, Search } from "lucide-react";
-import { prisma } from "@/lib/db";
+import { listDemoEnquiries } from "@/lib/adminDemoData";
 import { STATUSES, STATUS_META, type Status } from "@/lib/status";
 import { Card, PriorityBadge, StatusBadge, formatDate } from "@/components/admin/ui";
 
@@ -16,32 +15,12 @@ export default async function EnquiriesPage({ searchParams }: { searchParams: SP
   const q = (sp.q ?? "").trim();
   const page = Math.max(1, Number(sp.page) || 1);
 
-  const search: Prisma.EnquiryWhereInput = q
-    ? {
-        OR: [
-          { reference: { contains: q } },
-          { fullName: { contains: q } },
-          { phone: { contains: q } },
-          { category: { contains: q } },
-          { description: { contains: q } },
-        ],
-      }
-    : {};
-  const where: Prisma.EnquiryWhereInput = { ...search, ...(status ? { status } : {}) };
-
-  const [items, count, statusCounts] = await Promise.all([
-    prisma.enquiry.findMany({
-      where,
-      orderBy: { createdAt: "desc" },
-      skip: (page - 1) * PAGE_SIZE,
-      take: PAGE_SIZE,
-      include: { _count: { select: { messages: { where: { sender: "CLIENT", readByAdmin: false } } } } },
-    }),
-    prisma.enquiry.count({ where }),
-    prisma.enquiry.groupBy({ by: ["status"], where: search, _count: { _all: true } }),
-  ]);
-
-  const totalAll = statusCounts.reduce((sum, s) => sum + s._count._all, 0);
+  const { items, count, statusCounts, totalAll } = listDemoEnquiries({
+    status,
+    q,
+    page,
+    pageSize: PAGE_SIZE,
+  });
   const pages = Math.max(1, Math.ceil(count / PAGE_SIZE));
   const href = (params: Record<string, string | undefined>) => {
     const u = new URLSearchParams();
@@ -82,7 +61,7 @@ export default async function EnquiriesPage({ searchParams }: { searchParams: SP
           All <span className="ml-1 opacity-70">{totalAll}</span>
         </Link>
         {STATUSES.map((s) => {
-          const c = statusCounts.find((x) => x.status === s)?._count._all ?? 0;
+          const c = statusCounts[s] ?? 0;
           return (
             <Link
               key={s}
@@ -124,9 +103,9 @@ export default async function EnquiriesPage({ searchParams }: { searchParams: SP
                     <Link href={`/admin/enquiries/${e.id}`} className="block">
                       <p className="flex items-center gap-1.5 font-semibold">
                         {e.fullName}
-                        {e._count.messages > 0 && (
+                        {e.unreadCount > 0 && (
                           <span className="inline-flex items-center gap-0.5 rounded-full bg-[#F05A22] px-1.5 py-0.5 text-[10px] font-bold text-white">
-                            <MessageCircle className="h-3 w-3" /> {e._count.messages}
+                            <MessageCircle className="h-3 w-3" /> {e.unreadCount}
                           </span>
                         )}
                       </p>

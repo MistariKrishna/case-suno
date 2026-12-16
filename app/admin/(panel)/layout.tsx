@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { requireAdminPage } from "@/lib/auth";
-import { prisma } from "@/lib/db";
+import { getDemoUnreadCount } from "@/lib/adminDemoData";
 import { AdminNav } from "@/components/admin/AdminNav";
 
 export const dynamic = "force-dynamic";
@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Admin · CASE SUNO", robots: { index
 
 export default async function PanelLayout({ children }: { children: ReactNode }) {
   const session = await requireAdminPage();
-  const unread = await prisma.message.count({ where: { sender: "CLIENT", readByAdmin: false } });
+  const unread = getDemoUnreadCount();
 
   return (
     <div className="min-h-screen bg-[#F6F4EF] text-[#1E1D1A] lg:flex">

@@ -6,18 +6,21 @@ import { redirect } from "next/navigation";
 const COOKIE = "cs_admin";
 const MAX_AGE = 60 * 60 * 12; // 12 hours
 
+const DEMO_FALLBACK_SECRET = "case-suno-demo-admin-jwt-secret-key-2026-gujarat";
+const DEMO_FALLBACK_EMAIL = "admin@casesuno.com";
+const DEMO_FALLBACK_PASSWORD = "12345";
+
 function secret() {
   const s = process.env.ADMIN_JWT_SECRET;
-  if (!s || s.length < 32) throw new Error("ADMIN_JWT_SECRET must be set (at least 32 characters).");
-  return new TextEncoder().encode(s);
+  const key = s && s.length >= 32 ? s : DEMO_FALLBACK_SECRET;
+  return new TextEncoder().encode(key);
 }
 
 const digest = (s: string) => crypto.createHash("sha256").update(s).digest();
 
 export function checkCredentials(email: string, password: string) {
-  const E = process.env.ADMIN_EMAIL;
-  const P = process.env.ADMIN_PASSWORD;
-  if (!E || !P) return false;
+  const E = process.env.ADMIN_EMAIL || DEMO_FALLBACK_EMAIL;
+  const P = process.env.ADMIN_PASSWORD || DEMO_FALLBACK_PASSWORD;
   const emailOk = crypto.timingSafeEqual(digest(email.trim().toLowerCase()), digest(E.trim().toLowerCase()));
   const passOk = crypto.timingSafeEqual(digest(password), digest(P));
   return emailOk && passOk;

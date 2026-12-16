@@ -1,14 +1,11 @@
-import { prisma } from "@/lib/db";
+import { listDemoLawyers } from "@/lib/adminDemoData";
 import { LawyersManager } from "@/components/admin/LawyersManager";
 import { PendingLawyerRequestsCard } from "@/components/admin/PendingLawyerRequestsCard";
 
 export const dynamic = "force-dynamic";
 
 export default async function LawyersPage() {
-  const lawyers = await prisma.lawyer.findMany({
-    orderBy: [{ active: "desc" }, { name: "asc" }],
-    include: { _count: { select: { enquiries: true } } },
-  });
+  const lawyers = listDemoLawyers();
 
   return (
     <div className="mx-auto max-w-[1300px] space-y-5">
@@ -26,7 +23,7 @@ export default async function LawyersPage() {
           specialization: l.specialization,
           city: l.city,
           active: l.active,
-          cases: l._count.enquiries,
+          cases: l.cases,
         }))}
       />
     </div>

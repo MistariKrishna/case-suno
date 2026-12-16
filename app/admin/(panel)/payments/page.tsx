@@ -1,19 +1,12 @@
 import Link from "next/link";
-import { prisma } from "@/lib/db";
+import { listDemoPayments } from "@/lib/adminDemoData";
 import { formatINR } from "@/lib/status";
 import { Card, formatDate } from "@/components/admin/ui";
 
 export const dynamic = "force-dynamic";
 
 export default async function PaymentsPage() {
-  const [payments, paidSum] = await Promise.all([
-    prisma.payment.findMany({
-      orderBy: { createdAt: "desc" },
-      take: 200,
-      include: { enquiry: { select: { id: true, reference: true, fullName: true } } },
-    }),
-    prisma.payment.aggregate({ where: { status: "PAID" }, _sum: { amount: true }, _count: { _all: true } }),
-  ]);
+  const { payments, paidCount, paidAmount } = listDemoPayments();
 
   return (
     <div className="mx-auto max-w-[1300px] space-y-5">
@@ -23,8 +16,8 @@ export default async function PaymentsPage() {
           <p className="mt-1 text-[13px] text-[#6B655B]">CASE SUNO platform fees (lawyer fees are not collected here).</p>
         </div>
         <div className="rounded-2xl bg-gradient-to-br from-[#1F5C50] to-[#174A41] px-5 py-3 text-white">
-          <p className="text-[11.5px] text-white/75">{paidSum._count._all} paid</p>
-          <p className="text-xl font-semibold tabular-nums">{formatINR(paidSum._sum.amount ?? 0)}</p>
+          <p className="text-[11.5px] text-white/75">{paidCount} paid</p>
+          <p className="text-xl font-semibold tabular-nums">{formatINR(paidAmount)}</p>
         </div>
       </div>
 
