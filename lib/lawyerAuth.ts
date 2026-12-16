@@ -87,7 +87,26 @@ export async function submitApplication(input: {
   return { ok: true, reference: res.application.reference, id: res.application.id };
 }
 
-/* ---------------- Login ---------------- */
+/* ---------------- Login (password-only, no OTP) ---------------- */
+export async function loginWithPassword(input: {
+  identifier: string;
+  password: string;
+  keepSignedIn: boolean;
+}): Promise<{ ok: true } | Fail<"invalid" | "locked" | "network" | "pending" | "more_docs" | "rejected">> {
+  // TODO: POST /api/lawyer/auth/login → the server sets an httpOnly session cookie
+  // Check the password FIRST, then the approval status
+  // (so unknown people can't learn which numbers/emails have applications).
+  await wait(700);
+  const a = findByIdentifier(input.identifier);
+  if (!a) return { ok: false, error: "invalid" };
+  if (!(await verifyLawyerPassword(a.id, input.password))) return { ok: false, error: "invalid" };
+  if (a.status === "pending") return { ok: false, error: "pending" };
+  if (a.status === "more_docs") return { ok: false, error: "more_docs" };
+  if (a.status === "rejected") return { ok: false, error: "rejected" };
+  setSession({ lawyerId: a.id, name: a.fullName, at: new Date().toISOString() }, input.keepSignedIn);
+  return { ok: true };
+}
+
 export async function requestLoginOtp(input: {
   identifier: string;
   password: string;

@@ -1,11 +1,11 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Bell, Check, Eye, EyeOff, Loader2, Lock, ShieldCheck } from "lucide-react";
+import { Bell, Check, Eye, EyeOff, Loader2 } from "lucide-react";
 import { useLanguage, type Language } from "../../context/LanguageContext";
-import { requestLoginOtp, resendLoginOtp, verifyLoginOtp, type OtpChannel } from "../../lib/lawyerAuth";
+import { loginWithPassword } from "../../lib/lawyerAuth";
 
 type L3 = Record<Language, string>;
 
@@ -291,15 +291,14 @@ const LanguagePill: React.FC<{
 );
 
 const BrandPanel: React.FC<{
-  step: "credentials" | "otp";
   tr: (v: L3) => string;
   isIndic: boolean;
   language: Language;
   onLanguage: (l: Language) => void;
-}> = ({ step, tr, isIndic, language, onLanguage }) => {
-  const title = step === "otp" ? B.title2 : B.title1;
-  const points = step === "otp" ? B.points2 : B.points1;
-  const foot = step === "otp" ? B.foot2 : B.foot1;
+}> = ({ tr, isIndic, language, onLanguage }) => {
+  const title = B.title1;
+  const points = B.points1;
+  const foot = B.foot1;
 
   return (
     <aside
@@ -327,11 +326,7 @@ const BrandPanel: React.FC<{
           style={{ color: GOLD }}
           className="inline-flex items-center gap-1.5 text-[11.5px] font-semibold uppercase tracking-[0.14em]"
         >
-          {step === "otp" ? (
-            <ShieldCheck className="h-3.5 w-3.5" />
-          ) : (
-            <Bell className="h-3.5 w-3.5" />
-          )}
+          <Bell className="h-3.5 w-3.5" />
           {tr(B.panel)}
         </span>
 
@@ -366,249 +361,6 @@ const BrandPanel: React.FC<{
 };
 
 /* =====================================================================
-   Step 2: OTP card
-===================================================================== */
-interface OtpCardProps {
-  tr: (v: L3) => string;
-  isIndic: boolean;
-  destination: string;
-  identifier: string;
-  onBack: () => void;
-  onSuccess: () => void;
-}
-
-const OtpCard: React.FC<OtpCardProps> = ({ tr, isIndic, destination, identifier, onBack, onSuccess }) => {
-  const [digits, setDigits] = useState<string[]>(() => Array(OTP_LENGTH).fill(""));
-  const [seconds, setSeconds] = useState(RESEND_SECONDS);
-  const [trust, setTrust] = useState(true);
-  const [error, setError] = useState<L3 | null>(null);
-  const [notice, setNotice] = useState<L3 | null>(null);
-  const [loading, setLoading] = useState(false);
-  const refs = useRef<Array<HTMLInputElement | null>>([]);
-
-  const code = digits.join("");
-  const complete = code.length === OTP_LENGTH;
-
-  useEffect(() => {
-    refs.current[0]?.focus();
-  }, []);
-
-  useEffect(() => {
-    if (seconds <= 0) return;
-    const id = window.setTimeout(() => setSeconds((s) => s - 1), 1000);
-    return () => window.clearTimeout(id);
-  }, [seconds]);
-
-  const fill = (start: number, raw: string) => {
-    const chars = raw.replace(/\D/g, "").slice(0, OTP_LENGTH - start).split("");
-    if (!chars.length) return;
-    setDigits((prev) => {
-      const next = [...prev];
-      chars.forEach((c, k) => {
-        next[start + k] = c;
-      });
-      return next;
-    });
-    setError(null);
-    const nextIdx = start + chars.length;
-    if (nextIdx < OTP_LENGTH) {
-      refs.current[nextIdx]?.focus();
-    }
-  };
-
-  const handleChange = (i: number, value: string) => {
-    const v = value.replace(/\D/g, "");
-    if (!v) {
-      setDigits((prev) => {
-        const next = [...prev];
-        next[i] = "";
-        return next;
-      });
-      return;
-    }
-    // Full OTP autofill (e.g. mobile one-time-code)
-    if (v.length >= OTP_LENGTH) {
-      fill(0, v);
-      return;
-    }
-    // Single digit typed (into empty box, or replacing a selected digit)
-    if (v.length === 1) {
-      setDigits((prev) => {
-        const next = [...prev];
-        next[i] = v;
-        return next;
-      });
-      setError(null);
-      if (i < OTP_LENGTH - 1) {
-        refs.current[i + 1]?.focus();
-      }
-      return;
-    }
-    // Multi-char input into an already-filled unselected box: ignore extra keystroke so it doesn't overwrite
-    if (digits[i]) {
-      return;
-    }
-    fill(i, v);
-  };
-
-  const verify = async () => {
-    if (!complete) {
-      setError(E.codeIncomplete);
-      return;
-    }
-    setLoading(true);
-    const res = await verifyLoginOtp({ identifier, code, trustDevice: trust });
-    setLoading(false);
-    if (res.ok) {
-      onSuccess();
-      return;
-    }
-    const errCode = "error" in res ? res.error : "wrong";
-    setError(errCode === "expired" ? E.expired : errCode === "network" ? E.network : E.wrongCode);
-    setDigits(Array(OTP_LENGTH).fill(""));
-    refs.current[0]?.focus();
-  };
-
-  const handleKeyDown = (i: number, e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Backspace" && !digits[i] && i > 0) {
-      e.preventDefault();
-      setDigits((prev) => {
-        const next = [...prev];
-        next[i - 1] = "";
-        return next;
-      });
-      refs.current[i - 1]?.focus();
-    } else if (e.key === "ArrowLeft" && i > 0) {
-      e.preventDefault();
-      refs.current[i - 1]?.focus();
-    } else if (e.key === "ArrowRight" && i < OTP_LENGTH - 1) {
-      e.preventDefault();
-      refs.current[i + 1]?.focus();
-    } else if (e.key === "Enter") {
-      e.preventDefault();
-      void verify();
-    }
-  };
-
-  const resend = async (via: OtpChannel) => {
-    if (via === "sms" && seconds > 0) return;
-    const res = await resendLoginOtp({ identifier, via });
-    if (!res.ok) {
-      setError(E.network);
-      return;
-    }
-    setSeconds(RESEND_SECONDS);
-    setDigits(Array(OTP_LENGTH).fill(""));
-    setError(null);
-    setNotice(via === "sms" ? O.sentSms : O.sentWa);
-    refs.current[0]?.focus();
-  };
-
-  const timer = `0:${String(seconds).padStart(2, "0")}`;
-
-  return (
-    <div className="cs-rise">
-      <button
-        type="button"
-        onClick={onBack}
-        className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#1F5C50] transition-colors hover:text-[#174A41] cursor-pointer"
-      >
-        <ArrowLeft className="h-3.5 w-3.5" />
-        {tr(O.back)}
-      </button>
-
-      <h1 className={`mt-4 sm:mt-5 ${titleClass(isIndic)}`}>{tr(O.title)}</h1>
-      <p className="mt-2 text-[14px] leading-relaxed text-[#6B655B] sm:text-[14.5px]">
-        {tr(O.desc).replace("{dest}", destination)}
-      </p>
-
-      <div role="group" aria-label={tr(O.groupLabel)} className="mt-5 grid grid-cols-6 gap-1.5 sm:mt-6 sm:gap-2.5">
-        {digits.map((d, i) => (
-          <input
-            key={i}
-            ref={(el) => {
-              refs.current[i] = el;
-            }}
-            value={d}
-            inputMode="numeric"
-            autoComplete={i === 0 ? "one-time-code" : "off"}
-            aria-label={`${tr(O.digitLabel)} ${i + 1}`}
-            aria-invalid={!!error}
-            onChange={(e) => handleChange(i, e.target.value)}
-            onKeyDown={(e) => handleKeyDown(i, e)}
-            onPaste={(e) => {
-              e.preventDefault();
-              fill(0, e.clipboardData.getData("text"));
-            }}
-            onFocus={(e) => e.target.select()}
-            className={`h-12 w-full min-w-0 rounded-xl border bg-white text-center font-serif text-[1.4rem] font-semibold text-[#1E1D1A] outline-none transition focus:ring-4 sm:h-14 sm:text-[1.6rem] ${AUTOFILL_FIX} ${
-              error
-                ? "border-[#A33A2C] focus:border-[#A33A2C] focus:ring-[#A33A2C]/10"
-                : "border-[#E2DDD2] focus:border-[#1F5C50] focus:ring-[#1F5C50]/10"
-            }`}
-          />
-        ))}
-      </div>
-
-      <div aria-live="polite" className="min-h-[20px]">
-        {error && (
-          <p role="alert" className="mt-2.5 text-[12.5px] text-[#A33A2C]">
-            {tr(error)}
-          </p>
-        )}
-        {!error && notice && <p className="mt-2.5 text-[12.5px] text-[#1F5C50]">{tr(notice)}</p>}
-      </div>
-
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 text-[13px]">
-        {seconds > 0 ? (
-          <span className="tabular-nums text-[#6B655B]">
-            {tr(O.resendIn)} {timer}
-          </span>
-        ) : (
-          <button type="button" onClick={() => resend("sms")} className="font-medium text-[#1F5C50] hover:text-[#174A41] cursor-pointer">
-            {tr(O.resend)}
-          </button>
-        )}
-        <button type="button" onClick={() => resend("whatsapp")} className="font-medium text-[#1F5C50] hover:text-[#174A41] cursor-pointer">
-          {tr(O.whatsapp)}
-        </button>
-      </div>
-
-      <button
-        type="button"
-        onClick={verify}
-        disabled={loading || !complete}
-        className="mt-5 inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[#1E1D1A] text-[14px] font-medium text-white transition-all hover:bg-[#33312B] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
-      >
-        {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-        {loading ? tr(O.verifying) : tr(O.verify)}
-      </button>
-
-      <div className="mt-5 flex items-center gap-3">
-        <button
-          type="button"
-          role="switch"
-          aria-checked={trust}
-          aria-label={tr(O.trust)}
-          onClick={() => setTrust((v) => !v)}
-          className={`relative h-5 w-9 shrink-0 rounded-full transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5C50]/40 ${
-            trust ? "bg-[#1F5C50]" : "bg-[#D9D3C7]"
-          }`}
-        >
-          <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all ${trust ? "left-[18px]" : "left-0.5"}`} />
-        </button>
-        <span className="text-[13px] text-[#2C2A26]">{tr(O.trust)}</span>
-      </div>
-
-      <div className="mt-5 flex gap-2.5 border-t border-[#EDE9E0] pt-5">
-        <Lock className="mt-0.5 h-4 w-4 shrink-0 text-[#8C8479]" strokeWidth={1.8} />
-        <p className="text-[12.5px] leading-relaxed text-[#6B655B]">{tr(O.note)}</p>
-      </div>
-    </div>
-  );
-};
-
-/* =====================================================================
    Page
 ===================================================================== */
 type FormErrors = { identifier?: L3; password?: L3; form?: L3 };
@@ -619,14 +371,12 @@ export const LoginPage: React.FC = () => {
   const tr = (v: L3) => v[language];
   const isIndic = language !== "en";
 
-  const [step, setStep] = useState<"credentials" | "otp">("credentials");
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [showPw, setShowPw] = useState(false);
   const [keep, setKeep] = useState(true);
   const [errors, setErrors] = useState<FormErrors>({});
   const [loading, setLoading] = useState(false);
-  const [destination, setDestination] = useState("");
 
   const submitCredentials = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -640,7 +390,7 @@ export const LoginPage: React.FC = () => {
     if (next.identifier || next.password) return;
 
     setLoading(true);
-    const res = await requestLoginOtp({ identifier: id, password, keepSignedIn: keep });
+    const res = await loginWithPassword({ identifier: id, password, keepSignedIn: keep });
     setLoading(false);
 
     if (!res.ok) {
@@ -656,35 +406,18 @@ export const LoginPage: React.FC = () => {
       setErrors({ form: byError[errCode] ?? E.invalid });
       return;
     }
-    setDestination(res.destination);
-    setStep("otp");
-  };
-
-  const goBack = () => {
-    setStep("credentials");
-    setPassword("");
-    setErrors({});
+    router.push(ROUTES.afterLogin);
   };
 
   return (
     <div className="flex min-h-screen flex-col bg-[#FAF9F6] lg:flex-row">
-      <BrandPanel step={step} tr={tr} isIndic={isIndic} language={language} onLanguage={setLanguage} />
+      <BrandPanel tr={tr} isIndic={isIndic} language={language} onLanguage={setLanguage} />
 
       <main className="relative flex flex-1 items-start justify-center px-4 pb-28 pt-6 sm:px-8 sm:pt-10 lg:items-center lg:py-10">
         {/* Desktop language pill (phones/tablets have it in the green header) */}
         <LanguagePill value={language} onChange={setLanguage} className="absolute right-8 top-6 hidden lg:flex" />
 
         <div className="w-full max-w-[460px] rounded-3xl border border-[#E8E4DB] bg-[#FDFCFB] p-5 shadow-[0_24px_60px_-36px_rgba(31,30,27,0.3)] sm:p-10">
-          {step === "otp" ? (
-            <OtpCard
-              tr={tr}
-              isIndic={isIndic}
-              destination={destination}
-              identifier={identifier.trim()}
-              onBack={goBack}
-              onSuccess={() => router.push(ROUTES.afterLogin)}
-            />
-          ) : (
             <form onSubmit={submitCredentials} noValidate className="cs-rise">
               <h1 className={titleClass(isIndic)}>{tr(C.welcome)}</h1>
               <p className="mt-2 text-[14px] leading-relaxed text-[#6B655B] sm:text-[14.5px]">{tr(C.sub)}</p>
@@ -789,7 +522,6 @@ export const LoginPage: React.FC = () => {
                 </Link>
               </div>
             </form>
-          )}
         </div>
       </main>
     </div>
