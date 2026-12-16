@@ -366,10 +366,27 @@ function seedApp(o: {
   };
 }
 
+/**
+ * COMMON DEMO LAWYER ACCOUNT (not a real lawyer account).
+ * Pre-approved and auto-seeded in every new browser, device, and incognito session
+ * so anyone can test the Lawyer Panel without registering or waiting for Admin approval.
+ */
+export const COMMON_DEMO_LAWYER = {
+  id: "seed-1",
+  fullName: "Meera Joshi",
+  email: "meera.joshi@example.in",
+  mobile: "9810000001",
+  barCouncil: "Gujarat",
+  enrolmentNo: "G/1482/2014",
+  demoOtp: "123456",
+  passwordRule: "Any password with 8+ characters",
+  isDemoAccount: true,
+} as const;
+
 function seed(): LawyerApplication[] {
   return [
-    // Demo APPROVED account (Gujarat): sign in with meera.joshi@example.in or 9810000001 + any password (8+ chars)
-    seedApp({ n: 1, name: "Meera Joshi", gender: "female", mobile: "9810000001", email: "meera.joshi@example.in", council: "Gujarat", enrol: "G/1482/2014", enrolDate: "2014-08-12", years: 12, city: "Ahmedabad", court: "High Court of Gujarat", areas: ["Civil", "Labour & Service"], hours: 96, status: "approved", docs: ["sanad", "barId", "cop"] }),
+    // COMMON DEMO LAWYER ACCOUNT (approved): meera.joshi@example.in or 9810000001 + any 8+ char password + OTP 123456
+    seedApp({ n: 1, name: COMMON_DEMO_LAWYER.fullName, gender: "female", mobile: COMMON_DEMO_LAWYER.mobile, email: COMMON_DEMO_LAWYER.email, council: COMMON_DEMO_LAWYER.barCouncil, enrol: COMMON_DEMO_LAWYER.enrolmentNo, enrolDate: "2014-08-12", years: 12, city: "Ahmedabad", court: "High Court of Gujarat", areas: ["Civil", "Labour & Service"], hours: 96, status: "approved", docs: ["sanad", "barId", "cop"] }),
     seedApp({ n: 2, name: "Arjun Patel", gender: "male", mobile: "9810000002", email: "arjun.patel@example.in", council: "Gujarat", enrol: "G/5521/2018", enrolDate: "2018-03-20", years: 7, city: "Surat", court: "District & Sessions Court, Surat", areas: ["Civil", "Property"], hours: 4, status: "pending", docs: ["sanad", "barId"] }),
     seedApp({ n: 3, name: "Fatima Mansuri", gender: "female", mobile: "9810000003", email: "fatima.m@example.in", council: "Gujarat", enrol: "G/10234/2020", enrolDate: "2020-01-18", years: 5, city: "Vadodara", court: "District Court, Vadodara", areas: ["Family", "Consumer"], hours: 20, status: "pending", docs: ["sanad", "barId"] }),
     seedApp({ n: 4, name: "Karan Jadeja", gender: "male", mobile: "9810000004", email: "karan.j@example.in", council: "Gujarat", enrol: "G/1877/2016", enrolDate: "2016-07-05", years: 9, city: "Rajkot", court: "Commercial Court, Rajkot", areas: ["Corporate & Commercial", "Tax"], hours: 28, status: "more_docs", docs: ["sanad"], remarks: "Please upload the Bar Council of Gujarat ID card." }),
@@ -407,7 +424,7 @@ function read(): LawyerApplication[] {
     }
     return parsed;
   } catch {
-    return [];
+    return seed();
   }
 }
 
@@ -744,26 +761,31 @@ export async function verifyLawyerPassword(lawyerId: string, password: string): 
 }
 
 /* ---------------- session (demo only. The real one is an httpOnly cookie) ---------------- */
+let memorySession: LawyerSession | null = null;
+
 export function setSession(s: LawyerSession, persistent: boolean) {
+  memorySession = s;
   try {
     sessionStorage.removeItem(SESSION_KEY);
     localStorage.removeItem(SESSION_KEY);
     (persistent ? localStorage : sessionStorage).setItem(SESSION_KEY, JSON.stringify(s));
   } catch {
-    /* ignore */
+    /* ignore storage-blocked environments; memorySession fallback remains active */
   }
 }
 
 export function getSession(): LawyerSession | null {
   try {
     const raw = sessionStorage.getItem(SESSION_KEY) ?? localStorage.getItem(SESSION_KEY);
-    return raw ? (JSON.parse(raw) as LawyerSession) : null;
+    if (raw) return JSON.parse(raw) as LawyerSession;
   } catch {
-    return null;
+    /* ignore */
   }
+  return memorySession;
 }
 
 export function clearSession() {
+  memorySession = null;
   try {
     sessionStorage.removeItem(SESSION_KEY);
     localStorage.removeItem(SESSION_KEY);
