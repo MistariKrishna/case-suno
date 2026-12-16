@@ -1,8 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import React, { useState, useTransition } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import {
+  clientAddEnquiryMessage,
+  clientAddEnquiryNote,
+  clientMarkDemoPaymentPaid,
+  clientMarkEnquiryRead,
+  clientRequestPayment,
+  clientUpdateEnquiry,
+  useAdminDemoState,
+} from "@/lib/adminClientStore";
+import { type Handling, type Priority, type Status } from "@/lib/status";
 import {
   ArrowLeft,
   Check,
@@ -128,9 +137,47 @@ const payLinkLine = (lang: string, url: string) =>
 const viewLinkLine = (lang: string, url: string) =>
   lang === "hi" ? `अपना अनुरोध यहाँ देखें: ${url}` : lang === "gu" ? `તમારી વિનંતી અહીં જુઓ: ${url}` : `View your request here: ${url}`;
 
-export function EnquiryWorkspace({ data: e, lawyers }: { data: WorkspaceData; lawyers: WorkspaceLawyer[] }) {
-  const router = useRouter();
-  const [, startTransition] = useTransition();
+export function EnquiryWorkspace({ data: initialData, lawyers: initialLawyers }: { data: WorkspaceData; lawyers: WorkspaceLawyer[] }) {
+  const { enquiries: demoEnquiries, lawyers: demoLawyers } = useAdminDemoState();
+
+  const e: WorkspaceData = useMemo(() => {
+    const found = demoEnquiries?.find((x) => x.id === initialData.id);
+    if (!found) return initialData;
+    return {
+      ...initialData,
+      status: found.status,
+      priority: found.priority,
+      handling: found.handling,
+      feeAmount: found.feeAmount,
+      feeNote: found.feeNote,
+      lawyerId: found.lawyerId,
+      shareLawyerWithClient: found.shareLawyerWithClient,
+      messages: found.messages.map((m) => ({ id: m.id, sender: m.sender, body: m.body, createdAt: m.createdAt })),
+      notes: found.notes.map((n) => ({ id: n.id, body: n.body, createdAt: n.createdAt })),
+      events: found.events.map((ev) => ({ id: ev.id, type: ev.type, detail: ev.detail, createdAt: ev.createdAt })),
+      payments: found.payments.map((p) => ({
+        id: p.id,
+        amount: p.amount,
+        status: p.status,
+        razorpayOrderId: p.razorpayOrderId,
+        razorpayPaymentId: p.razorpayPaymentId,
+        createdAt: p.createdAt,
+        paidAt: p.paidAt,
+      })),
+    };
+  }, [demoEnquiries, initialData]);
+
+  const lawyers: WorkspaceLawyer[] = useMemo(() => {
+    if (!demoLawyers) return initialLawyers;
+    return demoLawyers
+      .filter((l) => l.active || l.id === e.lawyerId)
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }, [demoLawyers, initialLawyers, e.lawyerId]);
+
+  useEffect(() => {
+    clientMarkEnquiryRead(initialData.id);
+  }, [initialData.id]);
+
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
@@ -148,6 +195,14 @@ export function EnquiryWorkspace({ data: e, lawyers }: { data: WorkspaceData; la
   const [lawyerId, setLawyerId] = useState(e.lawyerId ?? "");
   const [share, setShare] = useState(e.shareLawyerWithClient);
 
+  useEffect(() => {
+    setHandling(e.handling);
+    setLawyerId(e.lawyerId ?? "");
+    setShare(e.shareLawyerWithClient);
+    if (e.feeAmount) setAmount(String(e.feeAmount / 100));
+    setFeeNote(e.feeNote ?? "");
+  }, [e.handling, e.lawyerId, e.shareLawyerWithClient, e.feeAmount, e.feeNote]);
+
   const isPaid = e.payments.some((p) => p.status === "PAID");
   const paidPayment = e.payments.find((p) => p.status === "PAID");
   const assigned = lawyers.find((l) => l.id === e.lawyerId) ?? null;
@@ -159,7 +214,6 @@ export function EnquiryWorkspace({ data: e, lawyers }: { data: WorkspaceData; la
     setError("");
     try {
       await fn();
-      startTransition(() => router.refresh());
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong");
     } finally {
@@ -167,18 +221,27 @@ export function EnquiryWorkspace({ data: e, lawyers }: { data: WorkspaceData; la
     }
   };
 
-  const patch = (body: Record<string, unknown>) =>
+  const patch = (body: {
+    status?: Status;
+    priority?: Priority;
+    handling?: Handling;
+    lawyerId?: string | null;
+    shareLawyerWithClient?: boolean;
+  }) =>
     run("patch", async () => {
       await api(`/api/admin/enquiries/${e.id}`, "PATCH", body);
+      clientUpdateEnquiry(e.id, body);
     });
 
   const sendReply = () => {
     if (!reply.trim()) return;
+    const bodyText = reply.trim();
     const tab = prepareTab(notifyReply);
     run("reply", async () => {
       try {
-        await api(`/api/admin/enquiries/${e.id}/messages`, "POST", { body: reply.trim() });
-        tab.go(waLink(e.phone, `${reply.trim()}\n\n${viewLinkLine(e.language, e.trackUrl)}`));
+        await api(`/api/admin/enquiries/${e.id}/messages`, "POST", { body: bodyText });
+        clientAddEnquiryMessage(e.id, bodyText);
+        tab.go(waLink(e.phone, `${bodyText}\n\n${viewLinkLine(e.language, e.trackUrl)}`));
         setReply("");
       } catch (err) {
         tab.cancel();
@@ -189,15 +252,18 @@ export function EnquiryWorkspace({ data: e, lawyers }: { data: WorkspaceData; la
 
   const requestPayment = () => {
     if (!amountValid || !payMsg.trim()) return;
+    const msgText = payMsg.trim();
+    const noteText = feeNote.trim() || undefined;
     const tab = prepareTab(notifyPay);
     run("pay", async () => {
       try {
         await api(`/api/admin/enquiries/${e.id}/request-payment`, "POST", {
           amountRupees: amountNum,
-          note: feeNote.trim() || undefined,
-          message: payMsg.trim(),
+          note: noteText,
+          message: msgText,
         });
-        tab.go(waLink(e.phone, `${payMsg.trim()}\n\n${payLinkLine(e.language, e.trackUrl)}`));
+        clientRequestPayment(e.id, { amountRupees: amountNum, note: noteText, message: msgText });
+        tab.go(waLink(e.phone, `${msgText}\n\n${payLinkLine(e.language, e.trackUrl)}`));
         setPayMsg("");
       } catch (err) {
         tab.cancel();
@@ -208,20 +274,22 @@ export function EnquiryWorkspace({ data: e, lawyers }: { data: WorkspaceData; la
 
   const addNote = () => {
     if (!note.trim()) return;
+    const noteText = note.trim();
     run("note", async () => {
-      await api(`/api/admin/enquiries/${e.id}/notes`, "POST", { body: note.trim() });
+      await api(`/api/admin/enquiries/${e.id}/notes`, "POST", { body: noteText });
+      clientAddEnquiryNote(e.id, noteText);
       setNote("");
     });
   };
 
   const saveHandling = () => {
-    let status: string | undefined;
+    let status: Status | undefined;
     if (isPaid && ["PAID", "IN_PROGRESS", "FORWARDED"].includes(e.status)) {
       if (handling === "IN_HOUSE") status = "IN_PROGRESS";
       if (handling === "LAWYER" && lawyerId) status = "FORWARDED";
     }
     patch({
-      handling,
+      handling: handling as Handling,
       lawyerId: handling === "LAWYER" ? lawyerId || null : null,
       shareLawyerWithClient: handling === "LAWYER" ? share : false,
       ...(status && status !== e.status ? { status } : {}),
@@ -278,7 +346,7 @@ export function EnquiryWorkspace({ data: e, lawyers }: { data: WorkspaceData; la
           <select
             value={e.status}
             disabled={busy === "patch"}
-            onChange={(ev) => patch({ status: ev.target.value })}
+            onChange={(ev) => patch({ status: ev.target.value as Status })}
             className="rounded-xl border border-[#DCD6C9] bg-white px-3 py-2 text-[13px] outline-none focus:ring-4 focus:ring-[#1F5C50]/10 cursor-pointer"
           >
             {STATUSES.map((s) => (
@@ -291,7 +359,7 @@ export function EnquiryWorkspace({ data: e, lawyers }: { data: WorkspaceData; la
           <select
             value={e.priority}
             disabled={busy === "patch"}
-            onChange={(ev) => patch({ priority: ev.target.value })}
+            onChange={(ev) => patch({ priority: ev.target.value as Priority })}
             className="rounded-xl border border-[#DCD6C9] bg-white px-3 py-2 text-[13px] outline-none focus:ring-4 focus:ring-[#1F5C50]/10 cursor-pointer"
           >
             {PRIORITIES.map((p) => (
@@ -481,6 +549,15 @@ export function EnquiryWorkspace({ data: e, lawyers }: { data: WorkspaceData; la
                   <button type="button" onClick={requestPayment} disabled={!amountValid || !payMsg.trim() || busy === "pay"} className={`${primaryBtn} w-full`}>
                     <IndianRupee className="h-4 w-4" /> {busy === "pay" ? "Sending…" : e.feeAmount ? "Update & resend request" : "Request payment"}
                   </button>
+                  {e.status === "AWAITING_PAYMENT" && (
+                    <button
+                      type="button"
+                      onClick={() => clientMarkDemoPaymentPaid(e.id)}
+                      className={`${ghostBtn} w-full`}
+                    >
+                      <Check className="h-4 w-4 text-[#1F5C50]" /> Mark fee as paid (Demo)
+                    </button>
+                  )}
                 </div>
               </>
             )}

@@ -25,6 +25,7 @@ export async function PATCH(req: Request, { params }: Ctx) {
   if (!res.ok) {
     const status = "status" in res ? res.status : 400;
     const error = "error" in res ? res.error : "Invalid request";
+    if (status === 404 && id.startsWith("demo-")) return ok();
     return fail(status, error);
   }
   return ok();

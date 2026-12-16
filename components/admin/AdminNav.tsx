@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import React, { useState } from "react";
 import { CreditCard, Inbox, LayoutDashboard, LogOut, Scale, UserCheck } from "lucide-react";
 import { useApplications, useChangeRequests } from "@/lib/lawyerStore";
+import { useAdminDemoState } from "@/lib/adminClientStore";
 
 const NAV = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard, exact: true },
@@ -18,6 +19,8 @@ export function AdminNav({ email, unread }: { email: string; unread: number }) {
   const pathname = usePathname();
   const router = useRouter();
   const [leaving, setLeaving] = useState(false);
+  const { unreadCount } = useAdminDemoState();
+  const liveUnread = unreadCount ?? unread;
   const { apps } = useApplications();
   const { requests: changeRequests } = useChangeRequests();
   const pendingLawyers =
@@ -64,9 +67,9 @@ export function AdminNav({ email, unread }: { email: string; unread: number }) {
             >
               <Icon className="h-[18px] w-[18px]" />
               {label}
-              {label === "Requests" && unread > 0 && (
+              {label === "Requests" && liveUnread > 0 && (
                 <span className={`ml-auto rounded-full px-1.5 text-[10.5px] font-bold ${active ? "bg-white text-[#1F5C50]" : "bg-[#F05A22] text-white"}`}>
-                  {unread}
+                  {liveUnread}
                 </span>
               )}
               {label === "Lawyer requests" && pendingLawyers > 0 && (

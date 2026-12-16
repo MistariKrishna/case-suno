@@ -12,6 +12,8 @@ export async function POST(req: Request, { params }: Ctx) {
   const parsed = schema.safeParse(await readJson(req));
   if (!parsed.success) return fail(400, "Message cannot be empty");
 
-  if (!addDemoEnquiryMessage(id, parsed.data.body)) return fail(404, "Request not found");
+  if (!addDemoEnquiryMessage(id, parsed.data.body) && !id.startsWith("demo-")) {
+    return fail(404, "Request not found");
+  }
   return ok();
 }

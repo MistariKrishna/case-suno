@@ -89,7 +89,7 @@ interface AdminDemoState {
 const daysAgo = (days: number, hourOffset = 0) =>
   new Date(Date.now() - days * 86_400_000 - hourOffset * 3_600_000);
 
-function createInitialState(): AdminDemoState {
+export function createInitialDemoState(): AdminDemoState {
   const lawyers: DemoLawyer[] = [
     {
       id: "demo-lawyer-1",
@@ -421,7 +421,7 @@ function createInitialState(): AdminDemoState {
 
 const g = globalThis as unknown as { __csAdminDemoState?: AdminDemoState };
 function getState(): AdminDemoState {
-  if (!g.__csAdminDemoState) g.__csAdminDemoState = createInitialState();
+  if (!g.__csAdminDemoState) g.__csAdminDemoState = createInitialDemoState();
   return g.__csAdminDemoState;
 }
 

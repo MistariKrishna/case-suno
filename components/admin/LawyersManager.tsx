@@ -1,8 +1,13 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import React, { useState, useTransition } from "react";
-import { Plus, Trash2 } from "lucide-react";
+import React, { useMemo, useState } from "react";
+import { Pencil, Plus, Trash2 } from "lucide-react";
+import {
+  clientCreateLawyer,
+  clientDeleteLawyer,
+  clientUpdateLawyer,
+  useAdminDemoState,
+} from "@/lib/adminClientStore";
 import { Card } from "./ui";
 
 export interface LawyerRow {
@@ -19,12 +24,24 @@ export interface LawyerRow {
 const input =
   "w-full rounded-xl border border-[#DCD6C9] bg-[#FAF9F6] px-3 py-2.5 text-sm outline-none transition-all placeholder:text-[#9C9588] focus:border-[#1F5C50]/50 focus:bg-white focus:ring-4 focus:ring-[#1F5C50]/10";
 
-export function LawyersManager({ lawyers }: { lawyers: LawyerRow[] }) {
-  const router = useRouter();
-  const [, startTransition] = useTransition();
+export function LawyersManager({ lawyers: initialLawyers }: { lawyers: LawyerRow[] }) {
+  const { lawyers: demoLawyers, enquiries: demoEnquiries } = useAdminDemoState();
+  const lawyers: LawyerRow[] = useMemo(() => {
+    if (!demoLawyers) return initialLawyers;
+    return [...demoLawyers]
+      .sort((a, b) => Number(b.active) - Number(a.active) || a.name.localeCompare(b.name))
+      .map((l) => ({
+        ...l,
+        cases: demoEnquiries ? demoEnquiries.filter((e) => e.lawyerId === l.id).length : 0,
+      }));
+  }, [demoLawyers, demoEnquiries, initialLawyers]);
+
   const [form, setForm] = useState({ name: "", phone: "", email: "", specialization: "", city: "" });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editForm, setEditForm] = useState({ name: "", phone: "", email: "", specialization: "", city: "" });
+  const [savingEdit, setSavingEdit] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [listError, setListError] = useState("");
@@ -41,8 +58,11 @@ export function LawyersManager({ lawyers }: { lawyers: LawyerRow[] }) {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "Could not add lawyer");
+      clientCreateLawyer({
+        id: typeof data.id === "string" ? data.id : `demo-lawyer-${Date.now()}`,
+        ...form,
+      });
       setForm({ name: "", phone: "", email: "", specialization: "", city: "" });
-      startTransition(() => router.refresh());
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not add lawyer");
     } finally {
@@ -62,9 +82,55 @@ export function LawyersManager({ lawyers }: { lawyers: LawyerRow[] }) {
         const data = await res.json().catch(() => ({}));
         throw new Error(data.error || "Could not update status");
       }
-      startTransition(() => router.refresh());
+      clientUpdateLawyer(id, { active });
     } catch (err) {
       setListError(err instanceof Error ? err.message : "Could not update status");
+    }
+  };
+
+  const startEdit = (l: LawyerRow) => {
+    setListError("");
+    setConfirmDeleteId(null);
+    setEditingId(l.id);
+    setEditForm({
+      name: l.name,
+      phone: l.phone,
+      email: l.email ?? "",
+      specialization: l.specialization,
+      city: l.city ?? "",
+    });
+  };
+
+  const saveEdit = async (id: string) => {
+    if (editForm.name.trim().length < 2 || editForm.phone.trim().length < 8 || editForm.specialization.trim().length < 2) {
+      setListError("Please fill valid name, phone and specialization.");
+      return;
+    }
+    setSavingEdit(true);
+    setListError("");
+    const patch = {
+      name: editForm.name.trim(),
+      phone: editForm.phone.trim(),
+      email: editForm.email.trim() || null,
+      specialization: editForm.specialization.trim(),
+      city: editForm.city.trim() || null,
+    };
+    try {
+      const res = await fetch(`/api/admin/lawyers/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(patch),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || "Could not update lawyer");
+      }
+      clientUpdateLawyer(id, patch);
+      setEditingId(null);
+    } catch (err) {
+      setListError(err instanceof Error ? err.message : "Could not update lawyer");
+    } finally {
+      setSavingEdit(false);
     }
   };
 
@@ -75,8 +141,9 @@ export function LawyersManager({ lawyers }: { lawyers: LawyerRow[] }) {
       const res = await fetch(`/api/admin/lawyers/${id}`, { method: "DELETE" });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "Could not delete lawyer");
+      clientDeleteLawyer(id);
       setConfirmDeleteId(null);
-      startTransition(() => router.refresh());
+      if (editingId === id) setEditingId(null);
     } catch (err) {
       setListError(err instanceof Error ? err.message : "Could not delete lawyer");
     } finally {
@@ -126,16 +193,67 @@ export function LawyersManager({ lawyers }: { lawyers: LawyerRow[] }) {
               {lawyers.map((l) => {
                 const isConfirming = confirmDeleteId === l.id;
                 const isDeleting = deletingId === l.id;
+                const isEditing = editingId === l.id;
                 return (
                   <tr key={l.id} className="transition-colors hover:bg-[#FAF9F6]">
                     <td className="px-5 py-3">
-                      <p className="font-semibold">{l.name}</p>
-                      {l.city && <p className="text-[11.5px] text-[#8C8479]">{l.city}</p>}
+                      {isEditing ? (
+                        <div className="space-y-1.5">
+                          <input
+                            value={editForm.name}
+                            onChange={(e) => setEditForm((p) => ({ ...p, name: e.target.value }))}
+                            placeholder="Full name *"
+                            className="w-full rounded-lg border border-[#DCD6C9] bg-white px-2.5 py-1.5 text-[12.5px] outline-none focus:border-[#1F5C50]"
+                          />
+                          <input
+                            value={editForm.city}
+                            onChange={(e) => setEditForm((p) => ({ ...p, city: e.target.value }))}
+                            placeholder="City"
+                            className="w-full rounded-lg border border-[#DCD6C9] bg-white px-2.5 py-1.5 text-[12px] outline-none focus:border-[#1F5C50]"
+                          />
+                        </div>
+                      ) : (
+                        <>
+                          <p className="font-semibold">{l.name}</p>
+                          {l.city && <p className="text-[11.5px] text-[#8C8479]">{l.city}</p>}
+                        </>
+                      )}
                     </td>
-                    <td className="px-5 py-3">{l.specialization}</td>
                     <td className="px-5 py-3">
-                      <p>{l.phone}</p>
-                      {l.email && <p className="text-[11.5px] text-[#8C8479]">{l.email}</p>}
+                      {isEditing ? (
+                        <input
+                          value={editForm.specialization}
+                          onChange={(e) => setEditForm((p) => ({ ...p, specialization: e.target.value }))}
+                          placeholder="Specialization *"
+                          className="w-full rounded-lg border border-[#DCD6C9] bg-white px-2.5 py-1.5 text-[12.5px] outline-none focus:border-[#1F5C50]"
+                        />
+                      ) : (
+                        l.specialization
+                      )}
+                    </td>
+                    <td className="px-5 py-3">
+                      {isEditing ? (
+                        <div className="space-y-1.5">
+                          <input
+                            value={editForm.phone}
+                            onChange={(e) => setEditForm((p) => ({ ...p, phone: e.target.value }))}
+                            placeholder="Phone *"
+                            className="w-full rounded-lg border border-[#DCD6C9] bg-white px-2.5 py-1.5 text-[12.5px] outline-none focus:border-[#1F5C50]"
+                          />
+                          <input
+                            type="email"
+                            value={editForm.email}
+                            onChange={(e) => setEditForm((p) => ({ ...p, email: e.target.value }))}
+                            placeholder="Email"
+                            className="w-full rounded-lg border border-[#DCD6C9] bg-white px-2.5 py-1.5 text-[12px] outline-none focus:border-[#1F5C50]"
+                          />
+                        </div>
+                      ) : (
+                        <>
+                          <p>{l.phone}</p>
+                          {l.email && <p className="text-[11.5px] text-[#8C8479]">{l.email}</p>}
+                        </>
+                      )}
                     </td>
                     <td className="px-5 py-3 tabular-nums">{l.cases}</td>
                     <td className="px-5 py-3">
@@ -150,7 +268,26 @@ export function LawyersManager({ lawyers }: { lawyers: LawyerRow[] }) {
                       </button>
                     </td>
                     <td className="px-5 py-3 text-right whitespace-nowrap">
-                      {isConfirming ? (
+                      {isEditing ? (
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            disabled={savingEdit}
+                            onClick={() => saveEdit(l.id)}
+                            className="rounded-full bg-[#1F5C50] px-2.5 py-1 text-[11.5px] font-semibold text-white transition-colors hover:bg-[#174A41] disabled:opacity-50 cursor-pointer"
+                          >
+                            {savingEdit ? "Saving…" : "Save"}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={savingEdit}
+                            onClick={() => setEditingId(null)}
+                            className="rounded-full border border-[#DCD6C9] bg-white px-2.5 py-1 text-[11.5px] font-medium text-[#4A4742] hover:bg-[#F5F2EB] cursor-pointer"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      ) : isConfirming ? (
                         <div className="inline-flex items-center gap-1.5">
                           <button
                             type="button"
@@ -170,18 +307,30 @@ export function LawyersManager({ lawyers }: { lawyers: LawyerRow[] }) {
                           </button>
                         </div>
                       ) : (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setListError("");
-                            setConfirmDeleteId(l.id);
-                          }}
-                          aria-label={`Delete ${l.name}`}
-                          className="inline-flex items-center gap-1 rounded-full border border-[#E8C7BE] bg-[#FDFCFB] px-2.5 py-1 text-[11.5px] font-medium text-[#A33A2C] transition-colors hover:bg-[#F8E9E5] cursor-pointer"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                          Delete
-                        </button>
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => startEdit(l)}
+                            aria-label={`Edit ${l.name}`}
+                            className="inline-flex items-center gap-1 rounded-full border border-[#DCD6C9] bg-white px-2.5 py-1 text-[11.5px] font-medium text-[#2C2A26] transition-colors hover:border-[#1F5C50] hover:text-[#1F5C50] cursor-pointer"
+                          >
+                            <Pencil className="h-3 w-3" />
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setListError("");
+                              setEditingId(null);
+                              setConfirmDeleteId(l.id);
+                            }}
+                            aria-label={`Delete ${l.name}`}
+                            className="inline-flex items-center gap-1 rounded-full border border-[#E8C7BE] bg-[#FDFCFB] px-2.5 py-1 text-[11.5px] font-medium text-[#A33A2C] transition-colors hover:bg-[#F8E9E5] cursor-pointer"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                            Delete
+                          </button>
+                        </div>
                       )}
                     </td>
                   </tr>

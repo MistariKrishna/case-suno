@@ -18,13 +18,15 @@ export async function PATCH(req: Request, { params }: Ctx) {
   const { id } = await params;
   const parsed = schema.safeParse(await readJson(req));
   if (!parsed.success) return fail(400, "Invalid data");
-  if (!updateDemoLawyer(id, parsed.data)) return fail(404, "Lawyer not found");
+  const updated = updateDemoLawyer(id, parsed.data);
+  if (!updated && !id.startsWith("demo-")) return fail(404, "Lawyer not found");
   return ok();
 }
 
 export async function DELETE(_req: Request, { params }: Ctx) {
   if (!(await getSession())) return fail(401, "Unauthorized");
   const { id } = await params;
-  if (!deleteDemoLawyer(id)) return fail(404, "Lawyer not found");
+  const deleted = deleteDemoLawyer(id);
+  if (!deleted && !id.startsWith("demo-")) return fail(404, "Lawyer not found");
   return ok();
 }
