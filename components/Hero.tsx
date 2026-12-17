@@ -531,10 +531,9 @@ export const Hero: React.FC<HeroProps> = ({ onOpenEnquiry }) => {
 
               {/* CTAs */}
               <div className="cs-rise flex flex-col sm:flex-row gap-3 sm:gap-4 pt-1" style={rise(400)}>
-                <a
-                  href={whatsappHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                <button
+                  type="button"
+                  onClick={() => onOpenEnquiry()}
                   aria-label={t.cta.chatWhatsApp}
                   className="cs-shine cs-press group relative inline-flex min-h-[56px] items-center justify-center gap-3 overflow-hidden rounded-sm px-7 text-[14px] sm:text-[15px] font-medium tracking-wide text-white shadow-[0_12px_24px_-12px_rgba(18,140,126,0.55)] hover:shadow-[0_18px_32px_-12px_rgba(18,140,126,0.65)] cursor-pointer"
                   style={{ background: WA_GREEN }}
@@ -542,7 +541,7 @@ export const Hero: React.FC<HeroProps> = ({ onOpenEnquiry }) => {
                   <FaWhatsapp className="h-5 w-5 transition-transform duration-300 group-hover:rotate-[-12deg] group-hover:scale-110" />
                   <span>{t.cta.chatWhatsApp}</span>
                   <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
-                </a>
+                </button>
 
                 <button
                   type="button"

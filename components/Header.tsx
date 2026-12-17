@@ -8,7 +8,6 @@ import { useLanguage } from "../context/LanguageContext";
 import { useSiteActions } from "../context/SiteActionsContext";
 import { NAV_ITEMS, navLabel, pageKeyFromPath, scrollToSection, type NavItem, type NavKey } from "../lib/nav";
 import { LAWYER_LOGIN_HREF, cleanHref, isHomePath, syncUrl } from "../lib/routes";
-import { openWhatsApp } from "./contact";
 import { WhatsAppIcon } from "./WhatsApp";
 
 type Lang = "en" | "hi" | "gu";
@@ -387,7 +386,7 @@ export const Header: React.FC = () => {
                 type="button"
                 onClick={() => {
                   setMobileOpen(false);
-                  openWhatsApp();
+                  openEnquiry();
                 }}
                 className="group inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#1F5C50] px-4 py-3 text-[13.5px] font-medium text-white transition-all hover:bg-[#174A41] active:scale-[0.98] cursor-pointer"
               >

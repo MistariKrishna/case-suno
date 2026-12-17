@@ -72,7 +72,26 @@ export const VerificationQueue: React.FC<{ reviewer?: string }> = ({ reviewer = 
     const q = query.trim().toLowerCase();
     return apps
       .filter((a) => a.status === tab)
-      .filter((a) => !q || [a.fullName, a.enrolmentNo, a.mobile, a.email].join(" ").toLowerCase().includes(q))
+      .filter(
+        (a) =>
+          !q ||
+          [
+            a.fullName,
+            a.enrolmentNo,
+            a.mobile,
+            a.email,
+            a.city,
+            a.primaryCourt,
+            a.barCouncil,
+            a.reference,
+            a.officeAddress,
+            ...(a.practiceAreas ?? []),
+          ]
+            .filter(Boolean)
+            .join(" ")
+            .toLowerCase()
+            .includes(q),
+      )
       .sort((a, b) => (tab === "pending" ? +new Date(a.submittedAt) - +new Date(b.submittedAt) : +new Date(b.submittedAt) - +new Date(a.submittedAt)));
   }, [apps, tab, query]);
 
@@ -324,7 +343,7 @@ export const VerificationQueue: React.FC<{ reviewer?: string }> = ({ reviewer = 
               setQuery(e.target.value);
               setPage(1);
             }}
-            placeholder="Search name, enrolment no., mobile"
+            placeholder="Search name, enrolment, case area, city…"
             aria-label="Search applications"
             className="h-10 w-full rounded-full border border-[#E2DDD2] bg-white pl-10 pr-4 text-[14px] outline-none placeholder:text-[#9C9588] focus:border-[#1F5C50] focus:ring-4 focus:ring-[#1F5C50]/10"
           />

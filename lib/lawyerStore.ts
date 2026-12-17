@@ -451,7 +451,7 @@ export function createApplication(
     (a) =>
       a.status !== "rejected" &&
       (normMobile(a.mobile) === normMobile(input.mobile) ||
-        normEmail(a.email) === normEmail(input.email) ||
+        (Boolean(normEmail(input.email)) && normEmail(a.email) === normEmail(input.email)) ||
         (a.barCouncil === input.barCouncil && a.enrolmentNo.trim().toLowerCase() === input.enrolmentNo.trim().toLowerCase())),
   );
   if (clash) return { ok: false, error: "duplicate" };
@@ -464,7 +464,7 @@ export function createApplication(
     status: "pending",
     submittedAt: at,
     audit: [
-      { at, text: "Mobile and email verified by OTP" },
+      { at, text: "Contact details provided by advocate" },
       { at, text: `${input.documents.length} document${input.documents.length === 1 ? "" : "s"} uploaded` },
       { at, text: "Application submitted by advocate" },
     ],

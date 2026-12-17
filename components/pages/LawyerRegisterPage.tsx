@@ -299,9 +299,7 @@ function validate(step: number, f: RegForm, docs: DocState): Record<string, L3> 
     const age = ageOn(f.dob);
     if (age < 21 || age > 90) e.dob = T.eDob;
     if (!/^[6-9]\d{9}$/.test(f.mobile)) e.mobile = T.eMobile;
-    else if (!f.mobileVerified) e.mobile = T.eMobileVerify;
-    if (!isEmail(f.email.trim())) e.email = T.eEmail;
-    else if (!f.emailVerified) e.email = T.eEmailVerify;
+    if (f.email.trim() && !isEmail(f.email.trim())) e.email = T.eEmail;
     if (!f.gender) e.gender = T.eGender;
     if (f.password.length < 8 || !/[A-Za-z]/.test(f.password) || !/\d/.test(f.password)) e.password = T.ePw;
     if (f.confirmPassword !== f.password || !f.confirmPassword) e.confirmPassword = T.ePwMatch;
@@ -1183,32 +1181,39 @@ export const LawyerRegisterPage: React.FC = () => {
                   />
                 </Field>
 
-                <ContactVerify
-                  channel="mobile"
-                  id="mobile"
-                  label={tr(T.mobile)}
-                  placeholder="98100 12345"
-                  value={f.mobile}
-                  verified={f.mobileVerified}
-                  error={err("mobile")}
-                  tr={tr}
-                  onChange={(v) => setF((p) => ({ ...p, mobile: v, mobileVerified: false }))}
-                  onVerified={() => set("mobileVerified", true)}
-                  onReset={() => set("mobileVerified", false)}
-                />
-                <ContactVerify
-                  channel="email"
-                  id="email"
-                  label={tr(T.email)}
-                  placeholder="you@example.in"
-                  value={f.email}
-                  verified={f.emailVerified}
-                  error={err("email")}
-                  tr={tr}
-                  onChange={(v) => setF((p) => ({ ...p, email: v, emailVerified: false }))}
-                  onVerified={() => set("emailVerified", true)}
-                  onReset={() => set("emailVerified", false)}
-                />
+                <Field id="mobile" label={tr(T.mobile)} required error={err("mobile")}>
+                  <div className="relative">
+                    <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[14.5px] font-medium text-[#6B655B]">
+                      +91
+                    </span>
+                    <input
+                      id="mobile"
+                      type="tel"
+                      inputMode="numeric"
+                      autoComplete="tel-national"
+                      value={f.mobile}
+                      onChange={(e) => set("mobile", e.target.value.replace(/\D/g, "").slice(0, 10))}
+                      placeholder="98100 12345"
+                      aria-invalid={!!err("mobile")}
+                      aria-describedby={err("mobile") ? "mobile-error" : undefined}
+                      className={inputCls(!!err("mobile"), "pl-12")}
+                    />
+                  </div>
+                </Field>
+                <Field id="email" label={tr(T.email)} error={err("email")}>
+                  <input
+                    id="email"
+                    type="email"
+                    inputMode="email"
+                    autoComplete="email"
+                    value={f.email}
+                    onChange={(e) => set("email", e.target.value)}
+                    placeholder="you@example.in"
+                    aria-invalid={!!err("email")}
+                    aria-describedby={err("email") ? "email-error" : undefined}
+                    className={inputCls(!!err("email"))}
+                  />
+                </Field>
               </div>
 
               <div className="mt-5">
@@ -1427,11 +1432,6 @@ export const LawyerRegisterPage: React.FC = () => {
                   <h2 className={h2Cls(isIndic)}>{tr(T.s3)}</h2>
                   <p className="mt-2 max-w-[700px] text-[14px] leading-relaxed text-[#4A4742]">{tr(T.s3Intro)}</p>
                 </div>
-                <Banner
-                  icon={<Check className="h-5 w-5" strokeWidth={2.5} />}
-                  title={tr(T.verifiedTitle)}
-                  text={tr(T.verifiedText).replace("{m}", `+91 ${f.mobile.slice(0, 5)} •••${f.mobile.slice(-2)}`).replace("{e}", f.email)}
-                />
               </section>
 
               <section className={`${CARD} cs-rise`}>
@@ -1493,7 +1493,7 @@ export const LawyerRegisterPage: React.FC = () => {
                   )],
                   [tr(T.rDob), f.dob],
                   [tr(T.rMobile), `+91 ${f.mobile}`],
-                  [tr(T.rEmail), f.email],
+                  [tr(T.rEmail), f.email.trim() || "—"],
                 ]}
               />
               <ReviewBlock

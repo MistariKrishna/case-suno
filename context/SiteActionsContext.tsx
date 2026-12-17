@@ -24,13 +24,14 @@ const SiteActionsContext = createContext<SiteActions | undefined>(undefined);
  */
 export const SiteActionsProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const pathname = usePathname() ?? "/";
-  // Keep the sign-in screen, Lawyer Panel, and Admin Panel free of the public AI chatbot widget
+  // Keep the sign-in screen, Lawyer Panel (all /lawyer routes), and Admin Panel (all /admin routes) free of the public AI chatbot widget
   const hideChat =
-    pathname.startsWith(LAWYER_LOGIN_HREF) ||
+    pathname === LAWYER_LOGIN_HREF ||
+    pathname.startsWith(`${LAWYER_LOGIN_HREF}/`) ||
     pathname === "/admin" ||
     pathname.startsWith("/admin/") ||
     pathname === "/lawyer" ||
-    (pathname.startsWith("/lawyer/") && !pathname.startsWith("/lawyer/register"));
+    pathname.startsWith("/lawyer/");
 
   const [enquiryOpen, setEnquiryOpen] = useState(false);
   const [enquiryCategory, setEnquiryCategory] = useState("");
@@ -43,7 +44,11 @@ export const SiteActionsProvider: React.FC<{ children: React.ReactNode }> = ({ c
     setEnquiryOpen(true);
   }, []);
 
-  const openWhatsAppDrawer = useCallback(() => setWhatsAppOpen(true), []);
+  /** Clicking any WhatsApp CTA opens the Enquiry Form first (compulsory before sending to WhatsApp). */
+  const openWhatsAppDrawer = useCallback(() => {
+    setEnquiryCategory("");
+    setEnquiryOpen(true);
+  }, []);
 
   const value = useMemo(() => ({ openEnquiry, openWhatsAppDrawer }), [openEnquiry, openWhatsAppDrawer]);
 

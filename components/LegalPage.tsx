@@ -15,8 +15,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useLanguage, type Language } from "../context/LanguageContext";
+import { useSiteActions } from "../context/SiteActionsContext";
 import { LEGAL_DOCS, LEGAL_ORDER, LEGAL_UPDATED, type L3, type LegalType } from "../lib/legal";
-import { openWhatsApp } from "./contact";
 import { WhatsAppIcon } from "./WhatsApp";
 
 const GREEN = "#1F5C50";
@@ -59,6 +59,7 @@ export const LegalPage: React.FC<LegalPageProps> = ({ type }) => {
   const pageTitle = doc.title[language];
 
   const [activeId, setActiveId] = useState(doc.sections[0]?.id ?? "");
+  const { openEnquiry } = useSiteActions();
 
   const shortLabel = (k: LegalType) =>
     k === "privacy" ? t.footer.privacy : k === "terms" ? t.footer.terms : t.footer.disclaimer;
@@ -270,7 +271,7 @@ export const LegalPage: React.FC<LegalPageProps> = ({ type }) => {
                 <p className="mt-1.5 text-[12.5px] leading-relaxed text-white/80">{tr(UI.helpBody)}</p>
                 <button
                   type="button"
-                  onClick={() => openWhatsApp()}
+                  onClick={() => openEnquiry()}
                   className="group mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-[13px] font-semibold text-[#1F5C50] transition-all hover:bg-[#F4F1EA] active:scale-[0.98] cursor-pointer"
                 >
                   <WhatsAppIcon />

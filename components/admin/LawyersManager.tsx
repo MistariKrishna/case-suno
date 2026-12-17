@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Pencil, Plus, Search, Trash2 } from "lucide-react";
 import {
   clientCreateLawyer,
   clientDeleteLawyer,
@@ -45,6 +45,19 @@ export function LawyersManager({ lawyers: initialLawyers }: { lawyers: LawyerRow
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [listError, setListError] = useState("");
+  const [query, setQuery] = useState("");
+
+  const filteredLawyers = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return lawyers;
+    return lawyers.filter((l) =>
+      [l.name, l.specialization, l.phone, l.email, l.city]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase()
+        .includes(q),
+    );
+  }, [lawyers, query]);
 
   const submit = async (ev: React.FormEvent) => {
     ev.preventDefault();
@@ -171,7 +184,23 @@ export function LawyersManager({ lawyers: initialLawyers }: { lawyers: LawyerRow
         </form>
       </Card>
 
-      <Card title={`Network (${lawyers.length})`} className="xl:col-span-2 xl:order-1" bodyClassName="p-0">
+      <Card
+        title={`Network (${filteredLawyers.length}${query.trim() ? ` of ${lawyers.length}` : ""})`}
+        className="xl:col-span-2 xl:order-1"
+        bodyClassName="p-0"
+        action={
+          <label className="relative block w-full sm:w-[260px]">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#8C8479]" />
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search name, case area, phone, city…"
+              aria-label="Search lawyers"
+              className="h-9 w-full rounded-full border border-[#DCD6C9] bg-[#FAF9F6] pl-8.5 pr-3.5 text-[12.5px] outline-none transition-all placeholder:text-[#9C9588] focus:border-[#1F5C50] focus:bg-white focus:ring-4 focus:ring-[#1F5C50]/10"
+            />
+          </label>
+        }
+      >
         {listError && (
           <p role="alert" className="border-b border-rose-200 bg-rose-50 px-5 py-2.5 text-[12.5px] text-rose-700">
             {listError}
@@ -190,7 +219,7 @@ export function LawyersManager({ lawyers: initialLawyers }: { lawyers: LawyerRow
               </tr>
             </thead>
             <tbody className="divide-y divide-[#F0ECE4]">
-              {lawyers.map((l) => {
+              {filteredLawyers.map((l) => {
                 const isConfirming = confirmDeleteId === l.id;
                 const isDeleting = deletingId === l.id;
                 const isEditing = editingId === l.id;
@@ -336,10 +365,10 @@ export function LawyersManager({ lawyers: initialLawyers }: { lawyers: LawyerRow
                   </tr>
                 );
               })}
-              {lawyers.length === 0 && (
+              {filteredLawyers.length === 0 && (
                 <tr>
                   <td colSpan={6} className="px-5 py-10 text-center text-[13px] text-[#8C8479]">
-                    No lawyers added yet.
+                    {query.trim() ? "No lawyers match your search." : "No lawyers added yet."}
                   </td>
                 </tr>
               )}

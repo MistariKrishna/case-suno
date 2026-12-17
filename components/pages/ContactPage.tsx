@@ -130,7 +130,7 @@ export const ContactPage: React.FC = () => {
           </a>
         </Reveal>
         <Reveal className="h-full" delay={80}>
-          <button type="button" onClick={() => openWhatsApp()} className={`${channelClass} w-full`}>
+          <button type="button" onClick={() => openEnquiry()} className={`${channelClass} w-full`}>
             <span className={`${iconWrap} group-hover:bg-[#25D366]`}>
               <WhatsAppIcon className="h-5 w-5" />
             </span>
