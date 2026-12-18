@@ -7,7 +7,6 @@ import {
   Lock,
   Pencil,
   Plus,
-  RefreshCw,
   Upload,
   X,
 } from "lucide-react";
@@ -351,7 +350,6 @@ export const CaseDetailModal: React.FC<CaseDetailModalProps> = ({
   const { language } = useLanguage();
   const copy = LAWYER_I18N[language];
   const d = copy.modals.caseDetail;
-  const [syncing, setSyncing] = useState(false);
   const [addingRecord, setAddingRecord] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
 
@@ -427,31 +425,6 @@ export const CaseDetailModal: React.FC<CaseDetailModalProps> = ({
   const lastSynced =
     item.lastSynced ||
     (isSyncFailed ? d.syncTimedOutToday : `${formatLocalizedDisplayDate(ANCHOR_TODAY_ISO, language)}, ${formatLocalizedTime("2026-12-01T15:32:00", language)}`);
-
-  const handleRefreshCourt = () => {
-    if (syncing) return;
-    setSyncing(true);
-    window.setTimeout(() => {
-      const time = new Intl.DateTimeFormat("en-IN", {
-        hour: "2-digit",
-        minute: "2-digit",
-        hour12: true,
-      })
-        .format(new Date())
-        .toLowerCase();
-      if (isSyncFailed) onRetrySync(item.id);
-      onUpdateCase({
-        ...item,
-        status: item.status === "sync_failed" ? "api" : item.status,
-        badgeLabel: item.status === "sync_failed" ? "API date" : item.badgeLabel,
-        needsAttention: isSyncFailed ? false : item.needsAttention,
-        attentionReason: isSyncFailed ? undefined : item.attentionReason,
-        attentionBadgeLabel: isSyncFailed ? undefined : item.attentionBadgeLabel,
-        lastSynced: `01 Dec 2026, ${time}`,
-      });
-      setSyncing(false);
-    }, 550);
-  };
 
   const handleToggleDisposed = () => {
     onUpdateCase({
@@ -719,16 +692,6 @@ export const CaseDetailModal: React.FC<CaseDetailModalProps> = ({
                   </div>
                 </dl>
               </div>
-
-              <button
-                type="button"
-                disabled={syncing}
-                onClick={handleRefreshCourt}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#E8E4DB] bg-white px-3 py-2 text-[12.5px] font-medium text-[#1E1D1A] transition-colors hover:bg-[#F5F2EB] disabled:opacity-60 cursor-pointer"
-              >
-                <RefreshCw className={`size-3.5 ${syncing ? "animate-spin" : ""}`} />
-                {syncing ? d.refreshing : d.refreshFromEcourts}
-              </button>
             </section>
 
             {/* Lawyer's Private State */}

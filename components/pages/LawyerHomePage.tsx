@@ -73,9 +73,6 @@ export const LawyerHomePage: React.FC = () => {
   const [popupIndex, setPopupIndex] = useState(0);
   const [popupPaused, setPopupPaused] = useState(false);
 
-  const [checkingUpdates, setCheckingUpdates] = useState(false);
-  const [updateBannerKind, setUpdateBannerKind] = useState<"attention" | "synced" | null>(null);
-
   useEffect(() => {
     const s = getSession();
     if (!s) {
@@ -236,23 +233,6 @@ export const LawyerHomePage: React.FC = () => {
     ? (cases.find((c) => c.id === selectedCase.id) ?? selectedCase)
     : null;
 
-  const handleCheckUpdates = () => {
-    if (checkingUpdates) return;
-    setCheckingUpdates(true);
-    setUpdateBannerKind(null);
-    window.setTimeout(() => {
-      setCheckingUpdates(false);
-      setUpdateBannerKind(attentionCases.length > 0 ? "attention" : "synced");
-    }, 650);
-  };
-
-  const updateBannerText =
-    updateBannerKind === "attention"
-      ? copy.dashboard.bannerAttention(attentionCases.length)
-      : updateBannerKind === "synced"
-        ? copy.dashboard.bannerAllSynced(cases.length)
-        : null;
-
   const handleSignOut = () => {
     clearSession();
     router.replace("/login");
@@ -288,38 +268,12 @@ export const LawyerHomePage: React.FC = () => {
               </div>
               <div className="flex flex-wrap items-center gap-[8px] w-full sm:w-auto">
                 <PillButton
-                  label={
-                    checkingUpdates
-                      ? copy.dashboard.checkingPortals
-                      : copy.dashboard.checkUpdates(attentionCases.length)
-                  }
-                  variant="Secondary"
-                  disabled={checkingUpdates}
-                  onClick={handleCheckUpdates}
-                />
-                <PillButton
                   label={copy.dashboard.addCase}
                   variant="Primary"
                   onClick={() => setShowAddModal(true)}
                 />
               </div>
             </header>
-
-            {updateBannerText && (
-              <div
-                role="status"
-                className="flex items-center justify-between gap-3 rounded-[12px] border border-[#E8E4DB] bg-[#FDFCFB] px-4 py-2.5 text-[13.5px] text-[#1E1D1A]"
-              >
-                <span>{updateBannerText}</span>
-                <button
-                  type="button"
-                  onClick={() => setUpdateBannerKind(null)}
-                  className="text-[12.5px] font-medium text-[#6B655B] hover:text-[#1E1D1A] cursor-pointer"
-                >
-                  {copy.dashboard.dismiss}
-                </button>
-              </div>
-            )}
 
             {/* Stats */}
             <section
