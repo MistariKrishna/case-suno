@@ -9,7 +9,7 @@ export async function POST(req: Request) {
   const email = typeof body?.email === "string" ? body.email : "";
   const password = typeof body?.password === "string" ? body.password : "";
 
-  if (!(await checkCredentials(email, password))) {
+  if (!checkCredentials(email, password)) {
     await new Promise((r) => setTimeout(r, 600));
     return fail(401, "Invalid email or password.");
   }

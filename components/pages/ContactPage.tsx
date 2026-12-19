@@ -8,6 +8,7 @@ import { CONTAINER, GREEN, PageIntro, SiteShell, useIsIndic } from "../SiteShell
 import { Reveal } from "../Reveal";
 import { EMAIL, PHONE_DISPLAY, PHONE_TEL, openWhatsApp } from "../contact";
 import { WhatsAppIcon } from "../WhatsApp";
+import { saveAppointmentLocal } from "../../lib/lawyerStore";
 
 type L3 = Record<Language, string>;
 
@@ -89,6 +90,14 @@ export const ContactPage: React.FC = () => {
       return;
     }
     setError("");
+    saveAppointmentLocal({
+      id: `apt-${Date.now()}`,
+      name: contactName.trim(),
+      phone: contactPhone.trim(),
+      preferredDate: preferredDate || "",
+      language,
+      createdAt: new Date().toISOString(),
+    });
     setBooked(true);
   };
 

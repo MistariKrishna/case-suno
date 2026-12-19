@@ -74,6 +74,15 @@ export interface LocalEnquiryRecord {
   createdAt: string;
 }
 
+export interface LocalAppointmentRecord {
+  id: string;
+  name: string;
+  phone: string;
+  preferredDate: string;
+  language: Lang;
+  createdAt: string;
+}
+
 export interface LawyerSession {
   lawyerId: string;
   name: string;
@@ -210,6 +219,8 @@ export const STORAGE_KEYS = {
   casesPrefix: "cs_demo_lawyer_cases_v2_",
   newsReadPrefix: "cs_demo_lawyer_news_read_v1_",
   enquiries: "cs_demo_enquiries_v1",
+  appointments: "cs_demo_appointments_v1",
+  adminDemo: "cs_admin_demo_v1",
 } as const;
 
 const KEY = STORAGE_KEYS.applications;
@@ -857,6 +868,26 @@ export function saveEnquiryLocal(entry: LocalEnquiryRecord) {
   }
 }
 
+export function getLocalAppointments(): LocalAppointmentRecord[] {
+  if (!isBrowser()) return [];
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.appointments);
+    return raw ? (JSON.parse(raw) as LocalAppointmentRecord[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveAppointmentLocal(entry: LocalAppointmentRecord) {
+  if (!isBrowser()) return;
+  try {
+    const existing = getLocalAppointments();
+    localStorage.setItem(STORAGE_KEYS.appointments, JSON.stringify([entry, ...existing].slice(0, 50)));
+  } catch {
+    /* ignore */
+  }
+}
+
 /**
  * Returns a JSON-serializable snapshot of all Case Suno data currently stored
  * in browser storage, useful for backend integration and debugging.
@@ -869,9 +900,17 @@ export function getLocalStorageSnapshot(): Record<string, unknown> {
     session: getSession(),
     language: localStorage.getItem(STORAGE_KEYS.language),
     enquiries: getLocalEnquiries(),
+    appointments: getLocalAppointments(),
     casesByLawyer: {} as Record<string, unknown>,
     newsReadByLawyer: {} as Record<string, unknown>,
   };
+
+  try {
+    const rawAdmin = localStorage.getItem(STORAGE_KEYS.adminDemo);
+    if (rawAdmin) snapshot.adminDemo = JSON.parse(rawAdmin);
+  } catch {
+    /* ignore */
+  }
 
   try {
     const rawDraft = localStorage.getItem(STORAGE_KEYS.registrationDraft);
